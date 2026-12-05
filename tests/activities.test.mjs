@@ -27,8 +27,8 @@ test('published archive omits creative work transcriptions but retains links and
     assert.ok(documents.some(document => document.kind === kind));
   }
   const linkedOriginals = [
-    ['《동대문학상》', 'https://www.donggukmedia.com/bbs/view.html?idxno=9614&sc_category=1'],
-    ['《동대문학상》', 'https://www.donggukmedia.com/bbs/view.html?idxno=9618&sc_category=1'],
+    ['《동대문학상》 2025', 'https://www.donggukmedia.com/bbs/view.html?idxno=9614&sc_category=1'],
+    ['《동대문학상》 2025', 'https://www.donggukmedia.com/bbs/view.html?idxno=9618&sc_category=1'],
     ['《윤동주시문학상》', 'https://yoondongju.yonsei.ac.kr/yoondongju_m/notice/ydj_6_1.do?mode=download&articleNo=218372&attachNo=179126'],
     ['《가람이병기청년시문학상》', 'https://www.jbpresscenter.com/news/articleView.html?idxno=504929'],
     ['《펄벅기념문학상》', 'https://www.bcmuseum.or.kr/comm/file/down?id=3054'],
@@ -43,7 +43,7 @@ test('published archive omits creative work transcriptions but retains links and
   }
   assert.deepEqual(entries.find(entry => entry.t === '《모닥》').detail.documents, []);
   assert.deepEqual(entries.find(entry => entry.t === '《가글》 2호').detail.documents.map(document => document.kind), ['interview']);
-  assert.deepEqual(entries.find(entry => entry.t === '《동대문학상》').detail.documents.map(document => document.kind), ['review', 'review']);
+  assert.deepEqual(entries.find(entry => entry.t === '《동대문학상》 2025').detail.documents.map(document => document.kind), ['review', 'review']);
 });
 test('detail metadata and source links round trip without touching works or profile', () => {
   const copy = structuredClone(about);
