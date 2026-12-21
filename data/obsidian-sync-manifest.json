@@ -1,0 +1,460 @@
+{
+  "schemaVersion": "2.0.0",
+  "syncedAt": "2026-12-21T23:05:24+00:00",
+  "catalogueSha256": "8d7e3e2c6abd1d95452ecbdb388ae65abccaf301a8eccf871af8b833939922b5",
+  "vaultAvailable": true,
+  "dryRun": true,
+  "allowlistedWorkCount": 47,
+  "vaultMirrorCount": 4,
+  "excludedBoundariesEnforced": [
+    "40_iCloud_Notes",
+    "90_AI_Chats",
+    "동인지",
+    "인물",
+    "인물기억",
+    "투고",
+    "파편함",
+    "합평록"
+  ],
+  "works": [
+    {
+      "id": "poem-akgi",
+      "title": "악기",
+      "kind": "poem",
+      "venue": "《미네르바》",
+      "chronologyId": "activity-9c1aca17-5a1b-48ef-95e2-df709737252c",
+      "bodySha256": "dad7d3884b54fe4a8852f104a2ead77b87581e7187a15050aca1175c05e2c2b6",
+      "vaultMirror": null
+    },
+    {
+      "id": "poem-uju-yuyeong",
+      "title": "우주유영을 하자",
+      "kind": "poem",
+      "venue": "《동대문학상》",
+      "chronologyId": "dongdae-2026",
+      "bodySha256": "0c83cbeed97fb565e2b2221a79f16e4b771a672d22693974cea602587f4078d2",
+      "vaultMirror": {
+        "vaultRelativePath": "30_문우방/작품/우주유영을 하자.md",
+        "sha256": "b6f624b69ab08a95eff31314f13ea561ca23cef3a6c9ccd7bd182b4dd5f7ba76",
+        "bytes": 3132
+      }
+    },
+    {
+      "id": "poem-geukjunggagonginmul",
+      "title": "극중가공인물",
+      "kind": "poem",
+      "venue": "《웹진 시산맥》",
+      "chronologyId": "activity-8ec97a3b-a130-494b-a876-684860ce9c45",
+      "bodySha256": "6d87ac8d2655e1fad6ac21698b5097fc928bf994341cf5908963bb2bc0a51905",
+      "vaultMirror": {
+        "vaultRelativePath": "30_문우방/작품/극중가공인물.md",
+        "sha256": "3e5a19224e3a406ecbe68fbc2a27643e37e52d5db20cac4c827eacc78f74c6cf",
+        "bytes": 4081
+      }
+    },
+    {
+      "id": "poem-chuseureum",
+      "title": "추스름",
+      "kind": "poem",
+      "venue": "《다층》",
+      "chronologyId": "activity-1f47niw",
+      "bodySha256": "2f93012f46289c29ce9fb0068bb3819583cacdfa2873a895e43f02d6987e58d2",
+      "vaultMirror": null
+    },
+    {
+      "id": "poem-rollfilm",
+      "title": "롤필름",
+      "kind": "poem",
+      "venue": "《다층》",
+      "chronologyId": "activity-1f47niw",
+      "bodySha256": "12802dbc81b37d97ce30d51a8d9db0b3a1b61aa986ea4fdff9fee2a96ea4a885",
+      "vaultMirror": null
+    },
+    {
+      "id": "poem-haegeoreum",
+      "title": "해거름",
+      "kind": "poem",
+      "venue": "《다층》",
+      "chronologyId": "activity-1f47niw",
+      "bodySha256": "381f3928a666736646c01b64c9fd753aaf7a10f28dd8da065019f49e95417da0",
+      "vaultMirror": null
+    },
+    {
+      "id": "poem-1000-books",
+      "title": "1000명의 책",
+      "kind": "poem",
+      "venue": "《시와 산문》",
+      "chronologyId": "activity-1wf6qpq",
+      "bodySha256": "31596e9dca09d53d8072e5d35b8981349785af303caeb2fa8cc5bbb856d968dc",
+      "vaultMirror": null
+    },
+    {
+      "id": "poem-64-rooms",
+      "title": "64개의 방",
+      "kind": "poem",
+      "venue": "《시와 산문》",
+      "chronologyId": "activity-1wf6qpq",
+      "bodySha256": "ae30de66ed769bbd1267451863c9f1ae77fed4e1846a32c6ae63c3cfd483a1f5",
+      "vaultMirror": null
+    },
+    {
+      "id": "poem-set-semyeon",
+      "title": "셋 세면 새 노래",
+      "kind": "poem",
+      "venue": "《현대시학》",
+      "chronologyId": "activity-1yulrux",
+      "bodySha256": "a155c5eebc80c166e6f49d649d6d6049b41637b37f343d606e52dc19b15d0378",
+      "vaultMirror": null
+    },
+    {
+      "id": "prose-museun-agit",
+      "title": "무슨, 아지트 같은 걸?",
+      "kind": "prose",
+      "venue": "《모닥》",
+      "chronologyId": "activity-1wtchj",
+      "bodySha256": "d5d376c4411bea7311dede68aeec4ae99a40f3609a97d8982d33371d6428aa2a",
+      "vaultMirror": null
+    },
+    {
+      "id": "prose-jatoe",
+      "title": "자퇴를 돌아보며",
+      "kind": "prose",
+      "venue": "《살림문학》",
+      "chronologyId": "activity-1rcfs4u",
+      "bodySha256": "908c3c35d3e801d6f07dab5b938f70ff910ff0aaaa1d2120d1d7b5beaa3167b4",
+      "vaultMirror": null
+    },
+    {
+      "id": "prose-dwitjari",
+      "title": "뒷자리 이야기",
+      "kind": "prose",
+      "venue": "《살림문학》",
+      "chronologyId": "activity-1rcfs4u",
+      "bodySha256": "d9f65169386eebf62f4c455f2c7ac9364a792bc7c9c2a4e692835e9a081dfa95",
+      "vaultMirror": null
+    },
+    {
+      "id": "prose-youtube",
+      "title": "www.youtube.com/@awouldbepoetsvlog2240",
+      "kind": "prose",
+      "venue": "《살림문학》",
+      "chronologyId": "activity-1rcfs4u",
+      "bodySha256": "5d77231e21c1dd83015098bcd0e18318347d7f46323b97f276dcf06c7870671c",
+      "vaultMirror": {
+        "vaultRelativePath": "30_문우방/작품/살림글5회차.md",
+        "sha256": "be8aae9eae829be480b03c766e1fdbdd3022bf4fc3cc0a0f4e28fd4122dececf",
+        "bytes": 4363
+      }
+    },
+    {
+      "id": "poem-sok-keoteun",
+      "title": "속 커튼",
+      "kind": "poem",
+      "venue": "《자음과모음》",
+      "chronologyId": "activity-escnpv",
+      "bodySha256": "75a6aab85ff3362f0fe3294c148e86e175232454456eccec3f7cfcbe2450f415",
+      "vaultMirror": null
+    },
+    {
+      "id": "poem-bam-haepari",
+      "title": "밤의 해파리",
+      "kind": "poem",
+      "venue": "《자음과모음》",
+      "chronologyId": "activity-escnpv",
+      "bodySha256": "340e76b8a1f20fa91ab9c00a6e2b6b3c4d1f7119e8d276b440cb7080170183e2",
+      "vaultMirror": null
+    },
+    {
+      "id": "poem-gidarim",
+      "title": "기다림",
+      "kind": "poem",
+      "venue": "《P.S 시와 징후》",
+      "chronologyId": "activity-1shxop9",
+      "bodySha256": "99c13d5153102a5982621dfc5ce040964f0e294f61b79fa72c12f61b264b7a35",
+      "vaultMirror": null
+    },
+    {
+      "id": "poem-ps-shape",
+      "title": "[도형 제목]",
+      "kind": "poem",
+      "venue": "《P.S 시와 징후》",
+      "chronologyId": "activity-1shxop9",
+      "bodySha256": "d4b32b589e17bba1f0f988098da5d3d834da0dd9592f9120d4cac1cc43c859fd",
+      "vaultMirror": null
+    },
+    {
+      "id": "poem-bakda",
+      "title": "밝다",
+      "kind": "poem",
+      "venue": "《황해문화》",
+      "chronologyId": "activity-m5qjmt",
+      "bodySha256": "d50e1ce9d01f70fa093c54d0de86537ec97b464e67cbbce5131f8bf0f54892ad",
+      "vaultMirror": null
+    },
+    {
+      "id": "poem-bakkat",
+      "title": "바깥에서",
+      "kind": "poem",
+      "venue": "《황해문화》",
+      "chronologyId": "activity-m5qjmt",
+      "bodySha256": "f0d519c6de48b60e01b0deb5b8cad35c89412a6f706f7a222475708773eb3f2b",
+      "vaultMirror": null
+    },
+    {
+      "id": "poem-chunghyeol",
+      "title": "충혈",
+      "kind": "poem",
+      "venue": "《황해문화》",
+      "chronologyId": "activity-m5qjmt",
+      "bodySha256": "91715db2d82e05ef1728da2bf6cd5a8473ebea2548faddf4f4641f7d58761940",
+      "vaultMirror": null
+    },
+    {
+      "id": "poem-biga-ondaneun-somun",
+      "title": "비가 온다는 소문",
+      "kind": "poem",
+      "venue": "《파란》",
+      "chronologyId": "activity-1h9lg4q",
+      "bodySha256": "5415dac548bfe4a17704733b7c99f914fc00db3d55b78e7af5325fc6439a1e44",
+      "vaultMirror": null
+    },
+    {
+      "id": "poem-deo-keun-cheombeong",
+      "title": "더 큰 첨벙",
+      "kind": "poem",
+      "venue": "《시산맥》",
+      "chronologyId": "activity-117kjfc",
+      "bodySha256": "f537494534bffc2db42ea7091b12379c2dfd4624e2b6dcaf87f53f25d8dedd78",
+      "vaultMirror": null
+    },
+    {
+      "id": "poem-hoheup",
+      "title": "호흡은 작고 둥글지",
+      "kind": "poem",
+      "venue": "《공정한시인의사회》",
+      "chronologyId": "activity-upzucq",
+      "bodySha256": "eae0da23cfd7865773fa4360ff4848630c22322dabbd21eda8795026412b14ef",
+      "vaultMirror": null
+    },
+    {
+      "id": "prose-uri-jip-gae",
+      "title": "우리 집 개는 사람을 안 물어요",
+      "kind": "prose",
+      "venue": "《가글》 2호",
+      "chronologyId": "activity-1cp49vt",
+      "bodySha256": "8bb94d568841a9292fb160347f01b0228adc01fe58fc4c1b45ca765b571ef19b",
+      "vaultMirror": null
+    },
+    {
+      "id": "prose-baekji",
+      "title": "백지 공포증",
+      "kind": "prose",
+      "venue": "《가글》 2호",
+      "chronologyId": "activity-1cp49vt",
+      "bodySha256": "58c0844a87fb3dac8ddc73f872f009511bb878eca18403523e47eb4be2023f3c",
+      "vaultMirror": null
+    },
+    {
+      "id": "poem-square",
+      "title": "■",
+      "kind": "poem",
+      "venue": "《무트로》 VOL.3",
+      "chronologyId": "activity-16tdvrx",
+      "bodySha256": "bff968b007faee47a4d3d8f302a6d9cbe96ee96dbddef9f7696d36fb7871ad96",
+      "vaultMirror": null
+    },
+    {
+      "id": "poem-bureojin-nalgae",
+      "title": "부러진 날개",
+      "kind": "poem",
+      "venue": "《주머니시》 5th",
+      "chronologyId": "activity-1rsubkv",
+      "bodySha256": "090243e1742e7d089f6792b3563e546fbc2df6535bfee593e15e76b98c31f615",
+      "vaultMirror": null
+    },
+    {
+      "id": "poem-0se-classic",
+      "title": "0세에 즐기는 클래식",
+      "kind": "poem",
+      "venue": "《같이 가는 기분》",
+      "chronologyId": "activity-1tzgj2c",
+      "bodySha256": "6a03a49d26103cc1a04ea4d22625c0a01bd781f610325b4bdeb4d046af14d33e",
+      "vaultMirror": null
+    },
+    {
+      "id": "poem-saengeul-dahae",
+      "title": "생을 다해 모래시계를",
+      "kind": "poem",
+      "venue": "《동대문학상》",
+      "chronologyId": "dongdae-2025",
+      "bodySha256": "ec4145025d5342347ecfb1ab1803fcf04f027d040e7f9a6a4e1d228b47b89fa9",
+      "vaultMirror": null
+    },
+    {
+      "id": "poem-haiku",
+      "title": "하이쿠를 쓰자",
+      "kind": "poem",
+      "venue": "《동대문학상》",
+      "chronologyId": "dongdae-2025",
+      "bodySha256": "9d238b50a35ddf66ec6829f72a1bcd3ae0762756fbe925b531dced02bbc7a1e7",
+      "vaultMirror": null
+    },
+    {
+      "id": "play-mudeomdeom",
+      "title": "무덤덤한 무덤은 덤",
+      "kind": "play",
+      "venue": "《동대문학상》",
+      "chronologyId": "dongdae-2025",
+      "bodySha256": "126f0c979155849911f9ff068e13b528d9383ad8a33242004d10efb09a720f79",
+      "vaultMirror": {
+        "vaultRelativePath": "30_문우방/작품/무덤덤한 무덤은 덤.md",
+        "sha256": "61a259778cdccf3d0df49eb207028a9d17b1368569f2baca6a3d6c626288bfbc",
+        "bytes": 18677
+      }
+    },
+    {
+      "id": "poem-banjanggap",
+      "title": "반장갑",
+      "kind": "poem",
+      "venue": "《윤동주시문학상》",
+      "chronologyId": "yoon-dongju-24",
+      "bodySha256": "a2d87a2fa952bdb3a06819143ee96ad6b033d03a557a7cc45f13563788ada657",
+      "vaultMirror": null
+    },
+    {
+      "id": "poem-hanbam-beolcho",
+      "title": "한밤의 벌초",
+      "kind": "poem",
+      "venue": "《윤동주시문학상》",
+      "chronologyId": "yoon-dongju-24",
+      "bodySha256": "22fcb5c257281a7ca7831044cd6f9d35bb4b71b51bda956e0159516f1503c42f",
+      "vaultMirror": null
+    },
+    {
+      "id": "poem-seulpeum-ui-seulpeum",
+      "title": "슬픔의 슬픔",
+      "kind": "poem",
+      "venue": "《윤동주시문학상》",
+      "chronologyId": "yoon-dongju-24",
+      "bodySha256": "f56bdfcfc77c12e880913c3ad5f025ad91abbae678afef3a94f9f75f3c025b17",
+      "vaultMirror": null
+    },
+    {
+      "id": "poem-ganpan-eomneun-geori",
+      "title": "간판 없는 거리",
+      "kind": "poem",
+      "venue": "《윤동주시문학상》",
+      "chronologyId": "yoon-dongju-24",
+      "bodySha256": "c004561e8c6b954353028cf0a0dbb5785508475afe3abf0cdb79e8699d7899d0",
+      "vaultMirror": null
+    },
+    {
+      "id": "poem-amu-maldo",
+      "title": "아무 말도 하지 않았다",
+      "kind": "poem",
+      "venue": "《윤동주시문학상》",
+      "chronologyId": "yoon-dongju-24",
+      "bodySha256": "f033222f58f6924ce073b01e81ce798d9d3fb5d1d074a406955b969c973f3cfd",
+      "vaultMirror": null
+    },
+    {
+      "id": "poem-daguerreotype",
+      "title": "다게레오타이프daguerreotype",
+      "kind": "poem",
+      "venue": "《가람이병기청년시문학상》",
+      "chronologyId": "garam-2024",
+      "bodySha256": "693ea0a5fbe727294aa6e5706b5b081b3f6eb3c3203c2cb3408c823193dff808",
+      "vaultMirror": null
+    },
+    {
+      "id": "poem-nachimban",
+      "title": "나침반을 쥐고서",
+      "kind": "poem",
+      "venue": "《펄벅기념문학상》",
+      "chronologyId": "pearl-buck-2024",
+      "bodySha256": "27e5322905c13d0ad003ff8727571d0c446fe6d607811119d1b7093b6c3f98a3",
+      "vaultMirror": null
+    },
+    {
+      "id": "poem-hwayoil-muhwagwa",
+      "title": "화요일의 무화과",
+      "kind": "poem",
+      "venue": "《펄벅기념문학상》",
+      "chronologyId": "pearl-buck-2024",
+      "bodySha256": "0406ad556b4bdb0babdb31d3132ccaf79e705d0f9b10c9caf50a36964aaedd13",
+      "vaultMirror": null
+    },
+    {
+      "id": "poem-peure-ui-mal",
+      "title": "프레의 말",
+      "kind": "poem",
+      "venue": "《펄벅기념문학상》",
+      "chronologyId": "pearl-buck-2024",
+      "bodySha256": "62f1f59707067a14f20916dfacbff8165d266f747c65ce3b01ff8e1af984ed9c",
+      "vaultMirror": null
+    },
+    {
+      "id": "poem-gaza",
+      "title": "가자 지구",
+      "kind": "poem",
+      "venue": "《의혈창작문학상》",
+      "chronologyId": "uihyeol-2023",
+      "bodySha256": "2d52fa24a08dbad231d722af48dddfca54d784a1c4d7d157f1627c2f8bab5f1f",
+      "vaultMirror": null
+    },
+    {
+      "id": "poem-agi-eomma",
+      "title": "아기 엄마",
+      "kind": "poem",
+      "venue": "《계명문학상》",
+      "chronologyId": "keimyung-2021",
+      "bodySha256": "6e950dd0008eeb35a272a4ffa5658f0f3a2aeec6ec94d771f1f720a9a0ab9e5a",
+      "vaultMirror": null
+    },
+    {
+      "id": "poem-jeungnyusu",
+      "title": "증류수를 한 잔 마시면 일어나는 일",
+      "kind": "poem",
+      "venue": "《경남청년문학상》",
+      "chronologyId": "gyeongnam-2022",
+      "bodySha256": "450902a00746f27edfc8dc324092e9a2d30209eb4de1cb46956f72605c25008a",
+      "vaultMirror": null
+    },
+    {
+      "id": "poem-bam-gicha",
+      "title": "밤 기차",
+      "kind": "poem",
+      "venue": "《경남청년문학상》",
+      "chronologyId": "gyeongnam-2022",
+      "bodySha256": "2f0a4955b6bca301bccd01bab4a3cd03ebf557b4a33252f9f3ffa3104fc3ffd8",
+      "vaultMirror": null
+    },
+    {
+      "id": "poem-bin-munseo",
+      "title": "빈 문서",
+      "kind": "poem",
+      "venue": "《경남청년문학상》",
+      "chronologyId": "gyeongnam-2022",
+      "bodySha256": "0e98254a3af1bc94b31277b87567828977078ccd052816bf2be3e9ee4addc8b7",
+      "vaultMirror": null
+    },
+    {
+      "id": "poem-kitchen-drinker",
+      "title": "키친 드링커",
+      "kind": "poem",
+      "venue": "《전주동네책방문학상》",
+      "chronologyId": "jeonju-2022",
+      "bodySha256": "5daf9a2afd13025d2773e77ed867589fed1dc0ecc2aa7aee8db9a6efd6e0e1db",
+      "vaultMirror": null
+    },
+    {
+      "id": "poem-seullipeo",
+      "title": "슬리퍼는 슬피 울어",
+      "kind": "poem",
+      "venue": "《의정부전국문학공모전》",
+      "chronologyId": "uijeongbu-2021",
+      "bodySha256": "ebe5f8252c533864dced58c9d6b06cad8a61332e78f1a0cba83d88b3749010f9",
+      "vaultMirror": null
+    }
+  ]
+}

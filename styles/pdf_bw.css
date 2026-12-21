@@ -1,0 +1,908 @@
+/* ==========================================================================
+   김원호 문학 도록 — A4 Portrait Monochrome (B&W) Print-Optimized CSS
+   R3 Standard:
+   - All pages A4 portrait (size: A4 portrait; margin: 12mm 11.5mm 12mm 11.5mm;)
+   - Dossier cover :first (14mm 13mm 13mm 13mm)
+   - KoPub Batang_Pro & KoPub Dotum_Pro OTF: Medium mapped to 400 and 500, Bold to 700
+   - Pure #000000 ink across all text, headings, links, footnotes, margin boxes
+   - Toner-safe #e4e4e4 table headers with #000000 rules, #ffffff table cells
+   - Zero forced page breaks after TOC or between h1 chapters
+   ========================================================================== */
+
+@font-face {
+  font-family: 'KoPubBatang';
+  src: url("file:///Users/kimwonho/Library/Fonts/KoPub%20Batang_Pro%20Light.otf") format("opentype");
+  font-weight: 300;
+  font-style: normal;
+}
+@font-face {
+  font-family: 'KoPubBatang';
+  src: url("file:///Users/kimwonho/Library/Fonts/KoPub%20Batang_Pro%20Medium.otf") format("opentype");
+  font-weight: 400;
+  font-style: normal;
+}
+@font-face {
+  font-family: 'KoPubBatang';
+  src: url("file:///Users/kimwonho/Library/Fonts/KoPub%20Batang_Pro%20Medium.otf") format("opentype");
+  font-weight: 500;
+  font-style: normal;
+}
+@font-face {
+  font-family: 'KoPubBatang';
+  src: url("file:///Users/kimwonho/Library/Fonts/KoPub%20Batang_Pro%20Bold.otf") format("opentype");
+  font-weight: 700;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: 'KoPubDotum';
+  src: url("file:///Users/kimwonho/Library/Fonts/KoPub%20Dotum_Pro%20Light.otf") format("opentype");
+  font-weight: 300;
+  font-style: normal;
+}
+@font-face {
+  font-family: 'KoPubDotum';
+  src: url("file:///Users/kimwonho/Library/Fonts/KoPub%20Dotum_Pro%20Medium.otf") format("opentype");
+  font-weight: 400;
+  font-style: normal;
+}
+@font-face {
+  font-family: 'KoPubDotum';
+  src: url("file:///Users/kimwonho/Library/Fonts/KoPub%20Dotum_Pro%20Medium.otf") format("opentype");
+  font-weight: 500;
+  font-style: normal;
+}
+@font-face {
+  font-family: 'KoPubDotum';
+  src: url("file:///Users/kimwonho/Library/Fonts/KoPub%20Dotum_Pro%20Bold.otf") format("opentype");
+  font-weight: 700;
+  font-style: normal;
+}
+
+/* ---------- Page Setup (All A4 Portrait · B&W Print Margins) ---------- */
+@page {
+  size: A4 portrait;
+  margin: 12mm 11.5mm 12mm 11.5mm;
+  @top-left {
+    content: "김원호 문학활동 자료집 — KIM WONHO ARCHIVE";
+    font-family: 'KoPubDotum', 'Apple SD Gothic Neo', sans-serif;
+    font-size: 5.8pt;
+    color: #000000;
+    border-bottom: 0.45pt solid #666666;
+    padding-bottom: 2pt;
+    margin-bottom: 2.5pt;
+  }
+  @top-right {
+    content: "https://kimwonho-poet.github.io/";
+    font-family: 'KoPubDotum', 'Apple SD Gothic Neo', sans-serif;
+    font-size: 5.8pt;
+    color: #000000;
+    border-bottom: 0.45pt solid #666666;
+    padding-bottom: 2pt;
+    margin-bottom: 2.5pt;
+  }
+  @bottom-center {
+    content: counter(page) " / " counter(pages);
+    font-family: 'KoPubDotum', 'Apple SD Gothic Neo', sans-serif;
+    font-size: 6.2pt;
+    font-weight: 700;
+    color: #000000;
+  }
+}
+
+@page :first {
+  size: A4 portrait;
+  margin: 14mm 13mm 13mm 13mm;
+  @top-left { content: none; border: none; }
+  @top-right { content: none; border: none; }
+  @bottom-center { content: none; }
+}
+
+/* ---------- Base Reset & Body Typography (R3 Scale · Pure Black Medium) ---------- */
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: #ffffff;
+  color: #000000;
+  font-family: 'KoPubBatang', 'Apple SD Gothic Neo', serif;
+  font-weight: 400;
+  font-size: 6.8pt;
+  line-height: 1.50;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  orphans: 2;
+  widows: 2;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+img {
+  filter: grayscale(100%);
+}
+
+/* ---------- Cover Page (Dossier Only) ---------- */
+.cover-page {
+  min-height: 262mm;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  page-break-after: always;
+  break-after: page;
+  border-top: 3.5pt solid #000000;
+  padding-top: 10mm;
+}
+
+.cover-kicker {
+  font-family: 'KoPubDotum', 'Apple SD Gothic Neo', sans-serif;
+  font-size: 6.5pt;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: #000000;
+  text-transform: uppercase;
+  margin-bottom: 5mm;
+}
+
+.cover-hero {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8mm;
+  margin-bottom: 5mm;
+  padding-bottom: 5mm;
+  border-bottom: 0.9pt solid #444444;
+}
+
+.cover-title {
+  font-family: 'KoPubDotum', 'Apple SD Gothic Neo', sans-serif;
+  font-size: 18.5pt;
+  font-weight: 700;
+  line-height: 1.32;
+  color: #000000;
+  margin: 0 0 3.5mm 0;
+  padding: 0;
+  border: none;
+  word-break: keep-all;
+}
+
+.cover-subtitle {
+  font-family: 'KoPubBatang', 'Apple SD Gothic Neo', serif;
+  font-size: 9pt;
+  font-weight: 500;
+  line-height: 1.50;
+  color: #000000;
+  margin: 0;
+}
+
+.cover-portrait {
+  width: 24mm;
+  height: 24mm;
+  object-fit: cover;
+  border: 0.7pt solid #000000;
+  flex-shrink: 0;
+}
+
+.cover-meta-grid {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  margin-bottom: 7mm;
+  font-family: 'KoPubDotum', 'Apple SD Gothic Neo', sans-serif;
+  font-size: 6.5pt;
+}
+
+.cover-meta-grid th {
+  width: 24%;
+  text-align: left;
+  padding: 4pt 6pt;
+  background: #e4e4e4;
+  color: #000000;
+  font-weight: 700;
+  border-top: 0.7pt solid #000000;
+  border-bottom: 0.7pt solid #000000;
+  vertical-align: top;
+}
+
+.cover-meta-grid td {
+  width: 76%;
+  padding: 4pt 8pt;
+  background: #ffffff;
+  color: #000000;
+  border-top: 0.7pt solid #000000;
+  border-bottom: 0.7pt solid #000000;
+  line-height: 1.45;
+}
+
+.cover-legend-box {
+  background: #ffffff;
+  border: 0.7pt solid #444444;
+  border-left: 3pt solid #000000;
+  padding: 7pt 9pt;
+  margin-top: auto;
+  font-family: 'KoPubDotum', 'Apple SD Gothic Neo', sans-serif;
+  font-size: 6.3pt;
+  line-height: 1.52;
+  color: #000000;
+}
+
+.cover-legend-title {
+  font-weight: 700;
+  color: #000000;
+  margin-bottom: 4pt;
+  font-size: 6.7pt;
+}
+
+.cover-legend-item {
+  margin: 2.5pt 0;
+  color: #000000;
+}
+
+.cover-footer {
+  margin-top: 7mm;
+  padding-top: 4mm;
+  border-top: 0.6pt solid #444444;
+  font-family: 'KoPubDotum', 'Apple SD Gothic Neo', sans-serif;
+  font-size: 6pt;
+  color: #000000;
+  display: flex;
+  justify-content: space-between;
+}
+
+/* ---------- Table of Contents (Compact 2-Column & Continuous Flow) ---------- */
+nav.toc {
+  margin-bottom: 5mm;
+  padding-bottom: 4mm;
+  border-bottom: 1.2pt solid #000000;
+}
+
+.toc-title {
+  font-family: 'KoPubDotum', 'Apple SD Gothic Neo', sans-serif;
+  font-size: 12.2pt;
+  font-weight: 700;
+  color: #000000;
+  border-left: none;
+  border-bottom: 1.5pt solid #000000;
+  padding-left: 0;
+  padding-bottom: 3pt;
+  margin: 0 0 3.5mm 0;
+}
+
+.toc-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  column-count: 2;
+  column-gap: 6mm;
+}
+
+.toc-item-h1 {
+  font-family: 'KoPubDotum', 'Apple SD Gothic Neo', sans-serif;
+  font-size: 7.0pt;
+  font-weight: 700;
+  color: #000000;
+  margin: 3.5pt 0 1pt 0;
+  padding-top: 2.5pt;
+  border-top: 0.4pt solid #999999;
+  break-after: avoid;
+}
+
+.toc-item-h1:first-child {
+  border-top: none;
+  padding-top: 0;
+  margin-top: 0;
+}
+
+.toc-item-h2 {
+  font-family: 'KoPubDotum', 'Apple SD Gothic Neo', sans-serif;
+  font-size: 6.1pt;
+  font-weight: 400;
+  padding-left: 8pt;
+  margin: 0.8pt 0;
+  line-height: 1.35;
+  color: #000000;
+}
+
+.toc-list a {
+  color: #000000;
+  text-decoration: none;
+  display: block;
+}
+
+/* ---------- Headings (Pure Black · Continuous Flow) ---------- */
+h1, h2, h3, h4 {
+  font-family: 'KoPubDotum', 'Apple SD Gothic Neo', sans-serif;
+  color: #000000;
+  break-after: avoid;
+  page-break-after: avoid;
+  word-break: keep-all;
+}
+
+h1 {
+  font-size: 12.2pt;
+  font-weight: 700;
+  line-height: 1.32;
+  margin: 5.5mm 0 2.8mm 0;
+  padding: 3.5pt 0 2.5pt 0;
+  border-top: 0.8pt solid #555555;
+  border-bottom: 1.8pt solid #000000;
+  page-break-before: auto;
+  break-before: auto;
+}
+
+nav.toc + h1,
+.first-chapter {
+  margin-top: 0;
+  border-top: none;
+  padding-top: 0;
+}
+
+h2 {
+  font-size: 9.0pt;
+  font-weight: 700;
+  line-height: 1.35;
+  color: #000000;
+  margin: 3.8mm 0 1.6mm 0;
+  padding-left: 5pt;
+  border-left: 2.6pt solid #000000;
+}
+
+h3 {
+  font-size: 7.6pt;
+  font-weight: 700;
+  line-height: 1.36;
+  color: #000000;
+  margin: 2.8mm 0 1.1mm 0;
+}
+
+h4 {
+  font-size: 7.0pt;
+  font-weight: 700;
+  line-height: 1.36;
+  color: #000000;
+  margin: 2mm 0 0.8mm 0;
+}
+
+/* ---------- Paragraphs, Lists & Dividers ---------- */
+p {
+  margin: 0 0 1.5mm 0;
+  text-align: justify;
+  color: #000000;
+}
+
+ul, ol {
+  margin: 0 0 1.7mm 0;
+  padding-left: 11pt;
+}
+
+li {
+  margin: 0.55mm 0;
+  line-height: 1.48;
+  color: #000000;
+}
+
+hr {
+  border: none;
+  border-top: 0.5pt solid #777777;
+  margin: 2.2mm 0;
+}
+
+hr:has(+ h1),
+hr:has(+ .wide-section),
+.wide-section + hr {
+  display: none;
+}
+
+strong {
+  font-weight: 700;
+  color: #000000;
+}
+
+code {
+  font-family: 'KoPubDotum', 'Apple SD Gothic Neo', monospace;
+  font-size: 6.0pt;
+  background: transparent;
+  color: #000000;
+  border: 0.4pt solid #777777;
+  padding: 0.3pt 2.2pt;
+}
+
+a {
+  color: #000000;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+/* ---------- Epistemic / Status Badges (B&W Line-Style Differentiated) ---------- */
+.badge {
+  display: inline-block;
+  font-family: 'KoPubDotum', 'Apple SD Gothic Neo', sans-serif;
+  font-size: 5.4pt;
+  font-weight: 700;
+  line-height: 1.22;
+  padding: 0.5pt 2.8pt;
+  vertical-align: baseline;
+  margin: 0.4pt 1pt 0.4pt 0;
+  color: #000000;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
+.badge-fact,
+.badge-pub {
+  background: #ffffff;
+  color: #000000;
+  border: 0.65pt solid #000000;
+}
+
+.badge-unconfirmed,
+.badge-planned {
+  background: #ffffff;
+  color: #000000;
+  border: 0.75pt dashed #000000;
+}
+
+.badge-strategy,
+.badge-award {
+  background: #e6e6e6;
+  color: #000000;
+  border: 0.6pt solid #000000;
+}
+
+.badge-hybrid,
+.badge-mention {
+  background: #f2f2f2;
+  color: #000000;
+  border: 1.3pt double #000000;
+}
+
+.badge-etc {
+  background: #f5f5f5;
+  color: #000000;
+  border: 0.55pt solid #444444;
+}
+
+/* ---------- Callout Blocks (Pure White / Light Gray Rules, No break-inside: avoid) ---------- */
+.callout {
+  margin: 1.8mm 0 2.2mm 0;
+  padding: 4.2pt 7pt;
+  font-size: 6.4pt;
+  line-height: 1.46;
+  color: #000000;
+  background: #ffffff;
+}
+
+.callout p:last-child {
+  margin-bottom: 0;
+}
+
+.callout-summary {
+  background: #ffffff;
+  border: 0.6pt solid #555555;
+  border-left: 2.8pt solid #000000;
+}
+
+.callout-strategy {
+  background: #f5f5f5;
+  border: 0.6pt solid #444444;
+  border-left: 3pt double #000000;
+}
+
+.callout-note {
+  background: #ffffff;
+  border: 0.65pt dashed #333333;
+  border-left: 2.8pt solid #000000;
+}
+
+/* ---------- Sample Doc / Preformatted Boxes ---------- */
+.sample-doc {
+  background: #ffffff;
+  border: 0.6pt solid #555555;
+  border-left: 2.6pt solid #000000;
+  padding: 4.5pt 7pt;
+  margin: 1.8mm 0 2.4mm 0;
+}
+
+.sample-doc pre {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  font-family: 'KoPubBatang', 'Apple SD Gothic Neo', serif;
+  font-size: 6.2pt;
+  line-height: 1.44;
+  color: #000000;
+}
+
+/* ---------- Tables (Toner-Safe #e4e4e4 Header + #000000 Text on #ffffff Cells) ---------- */
+table.data-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  margin: 1.5mm 0 2.4mm 0;
+  font-size: 5.7pt;
+  line-height: 1.42;
+  color: #000000;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
+table.data-table thead {
+  display: table-header-group;
+}
+
+table.data-table tr {
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+table.data-table th {
+  font-family: 'KoPubDotum', 'Apple SD Gothic Neo', sans-serif;
+  font-weight: 700;
+  font-size: 5.7pt;
+  background: #e4e4e4;
+  color: #000000;
+  text-align: left;
+  padding: 2.4pt 3.2pt;
+  border-top: 1pt solid #000000;
+  border-bottom: 0.9pt solid #000000;
+  border-left: 0.45pt solid #555555;
+  border-right: 0.45pt solid #555555;
+  vertical-align: middle;
+}
+
+table.data-table td {
+  padding: 2.0pt 3.2pt;
+  background: #ffffff;
+  color: #000000;
+  border: 0.45pt solid #666666;
+  vertical-align: top;
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+
+table.data-table td.url-cell,
+table.data-table td.url-cell a,
+.footnotes a {
+  overflow-wrap: anywhere;
+  word-break: break-all;
+}
+
+/* ---------- Wide Tables (5.3pt High-Density Inline on A4 Portrait) ---------- */
+.wide-section {
+  page: auto;
+  break-before: auto;
+  break-after: auto;
+}
+
+.wide-section table.data-table,
+table.data-table.wide-table {
+  font-size: 5.3pt;
+  line-height: 1.38;
+}
+
+.wide-section table.data-table th,
+table.data-table.wide-table th {
+  font-size: 5.3pt;
+  padding: 1.9pt 2.6pt;
+}
+
+.wide-section table.data-table td,
+table.data-table.wide-table td {
+  padding: 1.6pt 2.6pt;
+}
+
+/* ---------- Footnotes & Citations (Pure #000000 · 2-Column Appendix) ---------- */
+sup {
+  line-height: 0;
+  vertical-align: 0.22em;
+  white-space: nowrap;
+  font-size: 4.9pt;
+  color: #000000;
+}
+
+table.data-table sup {
+  vertical-align: 0.16em;
+}
+
+a.fn-ref {
+  font-family: 'KoPubDotum', 'Apple SD Gothic Neo', sans-serif;
+  font-size: 4.9pt;
+  font-weight: 700;
+  color: #000000;
+  text-decoration: none;
+  padding: 0 0.4pt;
+  white-space: nowrap;
+  word-break: keep-all;
+}
+
+.footnotes {
+  margin-top: 3.5mm;
+  font-size: 5.45pt;
+  line-height: 1.29;
+  color: #000000;
+}
+
+.footnotes ol {
+  padding-left: 14pt;
+  margin: 1.2mm 0;
+  column-count: 2;
+  column-gap: 5mm;
+}
+
+.footnotes li {
+  margin: 0.42mm 0;
+  color: #000000;
+}
+
+.fn-back {
+  font-family: 'KoPubDotum', 'Apple SD Gothic Neo', sans-serif;
+  font-size: 5.2pt;
+  color: #000000;
+  margin-left: 2pt;
+  text-decoration: none;
+}
+
+/* ---------- Creative Works & Records Flow ---------- */
+.work-entry,
+.record-entry {
+  margin: 2.2mm 0 3.2mm 0;
+  padding-top: 1.8mm;
+  border-top: 0.45pt solid #888888;
+}
+
+.work-header,
+.record-header {
+  break-after: avoid;
+  page-break-after: avoid;
+  margin-bottom: 1.4mm;
+}
+
+.work-header h3,
+.record-header h3 {
+  margin: 0 0 0.6mm 0;
+  color: #000000;
+}
+
+.work-subline,
+.record-subline {
+  font-family: 'KoPubDotum', 'Apple SD Gothic Neo', sans-serif;
+  font-size: 5.8pt;
+  color: #000000;
+  line-height: 1.38;
+}
+
+.poem-body {
+  white-space: pre-wrap;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  font-family: 'KoPubBatang', 'Apple SD Gothic Neo', serif;
+  font-size: 6.8pt;
+  line-height: 1.50;
+  color: #000000;
+  margin: 1.2mm 0 1.6mm 0;
+  padding-left: 3pt;
+  border-left: 0.6pt solid #999999;
+}
+
+.prose-body,
+.record-body {
+  font-family: 'KoPubBatang', 'Apple SD Gothic Neo', serif;
+  font-size: 6.8pt;
+  line-height: 1.50;
+  color: #000000;
+  margin: 1.2mm 0 1.4mm 0;
+}
+
+.prose-body p,
+.record-body p {
+  margin: 0 0 1.2mm 0;
+  text-align: justify;
+}
+
+.play-body {
+  white-space: pre-wrap;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  font-family: 'KoPubBatang', 'Apple SD Gothic Neo', serif;
+  font-size: 6.6pt;
+  line-height: 1.48;
+  color: #000000;
+  margin: 1.2mm 0 1.6mm 0;
+}
+
+.work-meta,
+.record-meta {
+  font-family: 'KoPubDotum', 'Apple SD Gothic Neo', sans-serif;
+  font-size: 5.6pt;
+  line-height: 1.38;
+  color: #000000;
+  background: #f5f5f5;
+  border-left: 1.8pt solid #000000;
+  padding: 2pt 4pt;
+  margin-top: 1mm;
+}
+
+/* ---------- Embedded Architectural Figures & Archival Plates ---------- */
+figure.arch-figure {
+  margin: 2mm 0 2mm 0;
+  padding: 3pt 4pt;
+  border: 0.45pt solid #666666;
+  background: #ffffff;
+  break-inside: avoid;
+  page-break-inside: avoid;
+  text-align: center;
+}
+
+figure.arch-figure img {
+  max-width: 100%;
+  max-height: 55mm;
+  width: auto;
+  height: auto;
+  display: block;
+  margin: 0 auto 1.5mm auto;
+}
+
+figure.arch-figure figcaption,
+figure.plate-figure figcaption {
+  font-family: 'KoPubDotum', 'Apple SD Gothic Neo', sans-serif;
+  font-size: 5.5pt;
+  line-height: 1.35;
+  color: #000000;
+  text-align: left;
+}
+
+table.plate-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 2.5mm 2.5mm;
+  margin: 1mm -2.5mm;
+}
+
+table.plate-table tr {
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+table.plate-table td {
+  vertical-align: top;
+  padding: 0;
+  border: none;
+  background: #ffffff;
+}
+
+figure.plate-figure {
+  margin: 0;
+  padding: 2.5pt;
+  border: 0.45pt solid #666666;
+  background: #ffffff;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+figure.plate-figure img {
+  display: block;
+  width: 100%;
+  max-height: 76mm;
+  object-fit: contain;
+  margin-bottom: 1.5mm;
+  background: #ffffff;
+}
+
+figure.cover-thumb {
+  margin: 0;
+  padding: 2pt;
+  border: 0.45pt solid #666666;
+  background: #ffffff;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+figure.cover-thumb img {
+  display: block;
+  width: 100%;
+  height: 28mm;
+  object-fit: cover;
+  margin-bottom: 1pt;
+}
+
+figure.cover-thumb figcaption {
+  font-family: 'KoPubDotum', 'Apple SD Gothic Neo', sans-serif;
+  font-size: 5.1pt;
+  line-height: 1.28;
+  color: #000000;
+}
+
+/* ---------- 1-Page Resume Layout (Strict 1-Page A4 Portrait) ---------- */
+.resume-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 5mm;
+  border-top: 2.4pt solid #000000;
+  border-bottom: 1.2pt solid #000000;
+  padding: 3pt 0 3.5pt 0;
+  margin-bottom: 2.2mm;
+}
+
+.resume-name {
+  font-family: 'KoPubDotum', 'Apple SD Gothic Neo', sans-serif;
+  font-size: 12.2pt;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #000000;
+  margin: 0 0 1.2pt 0;
+}
+
+.resume-roles {
+  font-family: 'KoPubDotum', 'Apple SD Gothic Neo', sans-serif;
+  font-size: 7.0pt;
+  font-weight: 700;
+  color: #000000;
+  margin: 0 0 1.8pt 0;
+}
+
+.resume-contact {
+  font-family: 'KoPubDotum', 'Apple SD Gothic Neo', sans-serif;
+  font-size: 5.8pt;
+  line-height: 1.38;
+  color: #000000;
+}
+
+.resume-portrait {
+  width: 16mm;
+  height: 16mm;
+  object-fit: cover;
+  border: 0.6pt solid #000000;
+  flex-shrink: 0;
+}
+
+.resume-bio-box {
+  background: #ffffff;
+  border: 0.5pt solid #555555;
+  border-left: 2.2pt solid #000000;
+  padding: 3pt 5.5pt;
+  margin-bottom: 2mm;
+  font-size: 6.4pt;
+  line-height: 1.42;
+  color: #000000;
+}
+
+.resume-sec-title {
+  font-family: 'KoPubDotum', 'Apple SD Gothic Neo', sans-serif;
+  font-size: 7.6pt;
+  font-weight: 700;
+  line-height: 1.28;
+  color: #000000;
+  margin: 2mm 0 1mm 0;
+  padding-left: 4pt;
+  border-left: 2.2pt solid #000000;
+  break-after: avoid;
+}
+
+.resume-table {
+  margin: 0.8mm 0 1.6mm 0 !important;
+}
+
+.resume-table th {
+  padding: 1.5pt 2.4pt !important;
+}
+
+.resume-table td {
+  padding: 1.25pt 2.4pt !important;
+  line-height: 1.32 !important;
+}
+
+.resume-footer-note {
+  margin-top: 1.6mm;
+  padding-top: 2pt;
+  border-top: 0.8pt solid #000000;
+  font-family: 'KoPubDotum', 'Apple SD Gothic Neo', sans-serif;
+  font-size: 5.45pt;
+  line-height: 1.34;
+  color: #000000;
+}

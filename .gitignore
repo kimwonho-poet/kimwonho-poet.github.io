@@ -1,6 +1,10 @@
+.DS_Store
 node_modules/
-public/
+__pycache__/
+*.py[cod]
+*.pyc
+.env
+.env.*
 .vercel/
-.env*
-!.env.example
+tmp/
 tests/screenshots/
