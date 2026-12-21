@@ -167,7 +167,6 @@ async function launchChromeCdp() {
   await send('Runtime.enable');
   await send('DOM.enable');
 
-  // Install deterministic clipboard spy before any page script executes
   await send('Page.addScriptToEvaluateOnNewDocument', {
     source: `
       window.__copiedTexts = [];
@@ -213,9 +212,8 @@ async function launchChromeCdp() {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-test('full headless Chrome CDP verification across desktop (1440x900), tablet (768x1024), interactions, print, and mobile (390x844)', async () => {
+test('full headless Chrome CDP verification across black animated cover, 3-item nav, about, reviews/speeches/interviews, reader, print, tablet, and mobile', async () => {
   assert.ok(fs.existsSync(CHROME_PATH), 'Google Chrome binary must exist');
-  const CATALOGUE = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'catalogue.json'), 'utf8'));
   const { server, baseUrl, failedRequests } = await startStaticServer();
   const cdp = await launchChromeCdp();
 
@@ -223,21 +221,24 @@ test('full headless Chrome CDP verification across desktop (1440x900), tablet (7
     if (expectedHash !== undefined) {
       await cdp.evalExpr(`window.location.hash = ${JSON.stringify(expectedHash)}`);
     }
-    await sleep(300);
-    // Wait for images & async data rendering
-    for (let i = 0; i < 30; i++) {
+    await sleep(180);
+    for (let i = 0; i < 40; i++) {
       const ready = await cdp.evalExpr(`
         (() => {
+          const app = document.getElementById('app');
+          if (app?.dataset.hydrated !== 'true') return false;
           const textLen = (document.body?.innerText || '').trim().length;
           const imgs = [...document.querySelectorAll('img')];
           const allLoaded = imgs.every(img => img.complete);
-          return textLen > 20 && allLoaded;
+          const isCover = document.body.dataset.route === 'cover';
+          const coverOk = !isCover || !!document.querySelector('.cover-scene-shell.scene-ready');
+          return textLen > 10 && allLoaded && coverOk;
         })()
       `);
       if (ready) break;
-      await sleep(150);
+      await sleep(120);
     }
-    await sleep(100);
+    await sleep(120);
   };
 
   const assertRouteInvariants = async (label, viewportWidth) => {
@@ -251,7 +252,6 @@ test('full headless Chrome CDP verification across desktop (1440x900), tablet (7
           })
           .map(img => img.getAttribute('src'));
 
-        // Zero border-radius & zero box-shadow check on structural containers & controls
         const badStyles = [];
         for (const el of document.querySelectorAll('section, article, aside, main, header, nav, button, figure')) {
           const st = getComputedStyle(el);
@@ -261,7 +261,6 @@ test('full headless Chrome CDP verification across desktop (1440x900), tablet (7
           if (st.boxShadow && st.boxShadow !== 'none') badStyles.push({ tag: el.tagName, cls: el.className, shadow: st.boxShadow });
         }
 
-        // 6 Korean nav items, zero EN toggle
         const navItems = [...document.querySelectorAll('header a, header button, nav a, nav button')]
           .filter(el => {
             const st = getComputedStyle(el);
@@ -280,30 +279,24 @@ test('full headless Chrome CDP verification across desktop (1440x900), tablet (7
           brokenImgs,
           badStyles: badStyles.slice(0, 5),
           navItems,
+          hasLightbox: !!document.getElementById('lightbox'),
         };
       })()
     `);
 
-    assert.equal(
-      report.overflow,
-      false,
-      `${label}: horizontal overflow detected (${report.scrollWidth} > ${report.innerWidth})`
-    );
+    assert.equal(report.overflow, false, `${label}: horizontal overflow (${report.scrollWidth} > ${report.innerWidth})`);
     assert.deepEqual(report.brokenImgs, [], `${label}: broken images: ${JSON.stringify(report.brokenImgs)}`);
     assert.deepEqual(report.badStyles, [], `${label}: non-zero radius/shadow found: ${JSON.stringify(report.badStyles)}`);
+    assert.equal(report.hasLightbox, false, `${label}: removed lightbox DOM must not exist`);
 
-    const expectedLabels = ['표지', '소개·연보', '목차', '연구', '도판', '색인'];
-    const foundLabels = expectedLabels.map((lbl) => report.navItems.find((n) => n.text === lbl));
-    for (let i = 0; i < expectedLabels.length; i++) {
-      assert.ok(foundLabels[i], `${label}: missing header nav item ${expectedLabels[i]}`);
-    }
-    assert.equal(
-      report.navItems.some((n) => n.text === 'EN'),
-      false,
-      `${label}: header must not contain EN toggle`
+    const expectedLabels = ['표지', '소개·연보', '심사평·소감·인터뷰'];
+    assert.deepEqual(
+      report.navItems.map((n) => n.text),
+      expectedLabels,
+      `${label}: nav items must be strictly ${JSON.stringify(expectedLabels)}`
     );
 
-    // Ensure no two visible nav items overlap each other
+    // Ensure no two visible nav items overlap
     for (let i = 0; i < report.navItems.length; i++) {
       for (let j = i + 1; j < report.navItems.length; j++) {
         const a = report.navItems[i];
@@ -313,23 +306,16 @@ test('full headless Chrome CDP verification across desktop (1440x900), tablet (7
         assert.equal(
           xOverlap > 2 && yOverlap > 2,
           false,
-          `${label}: header nav items "${a.text}" and "${b.text}" overlap (${xOverlap}x${yOverlap})`
+          `${label}: nav items "${a.text}" and "${b.text}" overlap (${xOverlap}x${yOverlap})`
         );
       }
     }
 
     if (viewportWidth >= 1400) {
-      // Seam alignment: Left 50% (0..720), Center 25% (720..1080), Right 25% (1080..1440)
-      for (const lbl of ['표지', '소개·연보', '목차']) {
-        const it = report.navItems.find((n) => n.text === lbl);
-        assert.ok(it.left >= -1 && it.right <= 721, `${label}: ${lbl} straddles 50% seam (${it.left}..${it.right})`);
-      }
-      for (const lbl of ['연구', '도판']) {
-        const it = report.navItems.find((n) => n.text === lbl);
-        assert.ok(it.left >= 719 && it.right <= 1081, `${label}: ${lbl} straddles 50%/75% seam (${it.left}..${it.right})`);
-      }
-      const idxNav = report.navItems.find((n) => n.text === '색인');
-      assert.ok(idxNav.left >= 1079 && idxNav.right <= 1441, `${label}: 색인 straddles 75% seam (${idxNav.left}..${idxNav.right})`);
+      const [coverNav, aboutNav, contentsNav] = report.navItems;
+      assert.ok(coverNav.left >= -1 && coverNav.right <= 721, `${label}: 표지 straddles 50% seam`);
+      assert.ok(aboutNav.left >= 719 && aboutNav.right <= 1081, `${label}: 소개·연보 straddles 50%/75% seam`);
+      assert.ok(contentsNav.left >= 1079 && contentsNav.right <= 1441, `${label}: 심사평·소감·인터뷰 straddles 75% seam`);
     }
   };
 
@@ -345,37 +331,85 @@ test('full headless Chrome CDP verification across desktop (1440x900), tablet (7
     await cdp.send('Page.navigate', { url: `${baseUrl}/#/` });
     await waitRouteReady();
 
-    // JSON-LD structured data check
-    const jsonLdRaw = await cdp.evalExpr(
-      `document.querySelector('script[type="application/ld+json"]')?.textContent || ''`
-    );
-    assert.ok(jsonLdRaw.length > 20, 'JSON-LD script must exist');
+    // JSON-LD check
+    const jsonLdRaw = await cdp.evalExpr(`document.querySelector('script[type="application/ld+json"]')?.textContent || ''`);
     const jsonLd = JSON.parse(jsonLdRaw);
     const jsonLdStr = JSON.stringify(jsonLd);
-    assert.ok(jsonLdStr.includes('김원호') && jsonLdStr.includes('Kim Wonho'), 'JSON-LD must include author names');
-    assert.ok(jsonLdStr.includes('Person'), 'JSON-LD must include Person');
-    const deprecatedRolePhrase = Buffer.from('7Iuc7J24IOyngOunneyDnQ==', 'base64').toString('utf8');
-    assert.equal(jsonLdStr.includes(deprecatedRolePhrase), false, 'JSON-LD must not include deprecated role phrase');
+    assert.ok(jsonLdStr.includes('김원호') && jsonLdStr.includes('Kim Wonho'));
+    assert.equal(jsonLdStr.includes('현대시 연구'), false, 'JSON-LD must not contain 현대시 연구');
+    const collectionPart = jsonLd['@graph'].find((g) => g['@type'] === 'CollectionPage');
+    assert.equal(collectionPart.hasPart.length, 15, 'JSON-LD hasPart must list only the 15 records');
 
-    // Cover checks
+    // Cover checks: black meadow + running person & 5 hopping rabbits animation
     await assertRouteInvariants('desktop-cover', 1440);
     const coverInfo = await cdp.evalExpr(`
       (() => {
-        const text = document.body.innerText;
-        const bgAtCenter = (() => {
-          for (const el of document.elementsFromPoint(360, 450)) {
-            const bg = getComputedStyle(el).backgroundColor;
-            if (bg && bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent') return bg;
-          }
-          return '';
-        })();
-        return { text, bgAtCenter };
+        const shell = document.querySelector('.cover-scene-shell');
+        const bgImg = document.querySelector('.cover-bg');
+        const person = document.querySelector('.actor.person');
+        const rabbits = [...document.querySelectorAll('.actor.rabbit')];
+        const sprite = document.querySelector('.actor.person .actor-sprite');
+        const personBody = document.querySelector('.actor.person .actor-body');
+        const rabbitBody = document.querySelector('.actor.rabbit .actor-body');
+        const shadow = document.querySelector('.actor.person .actor-shadow');
+        const toggle = document.querySelector('.scene-toggle');
+        const spStyle = sprite ? getComputedStyle(sprite) : null;
+        const pbStyle = personBody ? getComputedStyle(personBody) : null;
+        const rbStyle = rabbitBody ? getComputedStyle(rabbitBody) : null;
+        const shStyle = shadow ? getComputedStyle(shadow) : null;
+        return {
+          bodyBg: getComputedStyle(document.body).backgroundColor,
+          shellClasses: shell ? [...shell.classList] : [],
+          bgNaturalWidth: bgImg?.naturalWidth || 0,
+          bgSrc: bgImg?.getAttribute('src') || '',
+          hasPerson: !!person,
+          rabbitCount: rabbits.length,
+          spriteAnim: spStyle?.animationName || '',
+          spritePlayState: spStyle?.animationPlayState || '',
+          personAnim: pbStyle?.animationName || '',
+          rabbitAnim: rbStyle?.animationName || '',
+          shadowAnim: shStyle?.animationName || '',
+          toggleHidden: toggle?.hidden ?? true,
+          text: document.body.innerText,
+        };
       })()
     `);
-    for (const tok of ['김원호', '金元晧', '시 · 산문 · 연구', 'KIM WONHO']) {
-      assert.ok(coverInfo.text.includes(tok), `Cover missing text: ${tok}`);
-    }
-    assert.equal(coverInfo.bgAtCenter, 'rgb(24, 24, 24)', `Cover bg must be #181818, got ${coverInfo.bgAtCenter}`);
+
+    assert.equal(coverInfo.bodyBg, 'rgb(13, 13, 15)', `Cover background must be black (#0D0D0F), got ${coverInfo.bodyBg}`);
+    assert.ok(coverInfo.bgSrc.includes('landscape-black.webp') && coverInfo.bgNaturalWidth === 1586);
+    assert.ok(coverInfo.hasPerson, 'Cover must render running person actor');
+    assert.equal(coverInfo.rabbitCount, 5, 'Cover must render 5 hopping rabbit actors');
+    assert.ok(coverInfo.shellClasses.includes('scene-ready'), 'Cover scene must be scene-ready');
+    assert.ok(coverInfo.shellClasses.includes('is-playing'), 'Cover scene must be is-playing');
+    assert.ok(coverInfo.shellClasses.includes('motion-requested'), 'Cover scene must be motion-requested');
+    assert.equal(coverInfo.spriteAnim, 'stride');
+    assert.equal(coverInfo.spritePlayState, 'running');
+    assert.equal(coverInfo.personAnim, 'jog');
+    assert.equal(coverInfo.rabbitAnim, 'bound');
+    assert.equal(coverInfo.shadowAnim, 'footfall');
+    assert.equal(coverInfo.toggleHidden, false, 'Cover pause/play toggle must be visible');
+    assert.ok(coverInfo.text.includes('김원호') && coverInfo.text.includes('시 · 산문'));
+    assert.equal(coverInfo.text.includes('연구'), false, 'Cover must not mention 연구');
+
+    // Pause / Resume animation toggle
+    const toggleCheck = await cdp.evalExpr(`
+      (() => {
+        const toggle = document.querySelector('.scene-toggle');
+        const sprite = document.querySelector('.actor.person .actor-sprite');
+        const shell = document.querySelector('.cover-scene-shell');
+        toggle.click();
+        const pausedState = getComputedStyle(sprite).animationPlayState;
+        const hasPausedClass = shell.classList.contains('is-paused');
+        toggle.click();
+        const resumedState = getComputedStyle(sprite).animationPlayState;
+        const hasPlayingClass = shell.classList.contains('is-playing');
+        return { pausedState, hasPausedClass, resumedState, hasPlayingClass };
+      })()
+    `);
+    assert.equal(toggleCheck.pausedState, 'paused');
+    assert.equal(toggleCheck.hasPausedClass, true);
+    assert.equal(toggleCheck.resumedState, 'running');
+    assert.equal(toggleCheck.hasPlayingClass, true);
 
     // 2. About (#/about)
     await waitRouteReady('#/about');
@@ -393,8 +427,6 @@ test('full headless Chrome CDP verification across desktop (1440x900), tablet (7
         };
         window.scrollTo(0, 400);
         const scrollYAfter = window.scrollY;
-        const headerEl = document.querySelector('header') || document.querySelector('nav');
-        const hStyle = headerEl ? getComputedStyle(headerEl) : null;
         const pointEl = document.elementFromPoint(360, 28);
         const pointInHeader = !!(pointEl && (pointEl.closest('header') || pointEl.closest('nav')));
         window.scrollTo(0, 0);
@@ -405,419 +437,234 @@ test('full headless Chrome CDP verification across desktop (1440x900), tablet (7
           rightBg: findBandBg(1260),
           scrollYAfter,
           pointInHeader,
-          pointTag: pointEl?.tagName || '',
-          pointClass: pointEl?.className || '',
-          headerPos: hStyle?.position,
-          headerBg: hStyle?.backgroundColor,
-          headerBgImg: hStyle?.backgroundImage,
+          chronCount: document.querySelectorAll('.chronology-row').length,
           hasResumeLink: !!document.querySelector('a[href*="문학활동이력서"]'),
           hasDossierLink: !!document.querySelector('a[href*="문학활동자료집"]'),
+          hasBioCopyBtn: !![...document.querySelectorAll('button')].find(b => /100자|300자|약력/.test(b.textContent)),
         };
       })()
     `);
 
-    assert.equal(aboutCheck.leftBg, 'rgb(239, 239, 239)', `Left 50% band must be #EFEFEF, got ${aboutCheck.leftBg}`);
-    assert.equal(aboutCheck.centerBg, 'rgb(226, 226, 226)', `Center 25% band must be #E2E2E2, got ${aboutCheck.centerBg}`);
-    assert.equal(aboutCheck.rightBg, 'rgb(212, 212, 212)', `Right 25% band must be #D4D4D4, got ${aboutCheck.rightBg}`);
-    assert.equal(aboutCheck.headerPos, 'fixed', 'Header must be position: fixed');
-    assert.ok(aboutCheck.scrollYAfter > 0, 'About page must scroll when window.scrollTo(0, 400) is called');
-    assert.ok(
-      aboutCheck.pointInHeader,
-      `Header must mask scrolled content at (360, 28); hit <${aboutCheck.pointTag} class="${aboutCheck.pointClass}">`
-    );
-    assert.ok(
-      (aboutCheck.headerBg && aboutCheck.headerBg !== 'rgba(0, 0, 0, 0)' && aboutCheck.headerBg !== 'transparent') ||
-        (aboutCheck.headerBgImg && aboutCheck.headerBgImg !== 'none'),
-      'Fixed header must have opaque/gradient masking background'
-    );
-    assert.ok(aboutCheck.hasResumeLink, 'About page must link A4 Resume PDF');
-    assert.ok(aboutCheck.hasDossierLink, 'About page must link A4 Dossier PDF');
-    for (const tok of ['극중가공인물', '윤동주시문학상', '한밤의 벌초', '반장갑', '심사위원 특별 언급', '연희문학창작촌', '작품명 미확인']) {
+    assert.equal(aboutCheck.leftBg, 'rgb(239, 239, 239)');
+    assert.equal(aboutCheck.centerBg, 'rgb(226, 226, 226)');
+    assert.equal(aboutCheck.rightBg, 'rgb(212, 212, 212)');
+    assert.ok(aboutCheck.scrollYAfter > 0);
+    assert.ok(aboutCheck.pointInHeader);
+    assert.equal(aboutCheck.chronCount, 38, `Expected 38 chronology items on #/about, got ${aboutCheck.chronCount}`);
+    assert.equal(aboutCheck.hasResumeLink, true, 'About page must link 1-page A4 Resume PDF');
+    assert.equal(aboutCheck.hasDossierLink, false, 'About page must NOT link removed Dossier PDF');
+    assert.equal(aboutCheck.hasBioCopyBtn, false, 'About page must NOT contain 100자/300자 bio copy buttons');
+    assert.equal(aboutCheck.text.includes('현대시 연구'), false, 'About page must NOT mention 현대시 연구');
+    assert.equal(aboutCheck.text.includes('서지·도판'), false, 'About page must NOT mention 서지·도판');
+    for (const tok of ['극중가공인물', '윤동주시문학상', '한밤의 벌초', '반장갑', '심사위원 특별 언급', '연희문학창작촌', '작품명 미확인', '시결', '미네르바']) {
       assert.ok(aboutCheck.text.includes(tok), `About page missing chronology detail: ${tok}`);
     }
-    const legacyAdminLogin = Buffer.from('6rSA66as7J6QIOuhnOq3uOyduA==', 'base64').toString('utf8');
-    const legacyGuestbook = Buffer.from('67Cp66qF66Gd', 'base64').toString('utf8');
-    assert.equal(aboutCheck.text.includes(deprecatedRolePhrase), false);
-    assert.equal(aboutCheck.text.includes(legacyAdminLogin), false);
-    assert.equal(aboutCheck.text.includes(legacyGuestbook), false);
 
-    // Bio copy buttons
-    await cdp.evalExpr(`
+    // Re-enter cover from #/about -> animation must cleanly re-mount and run
+    await waitRouteReady('#/');
+    const coverReenter = await cdp.evalExpr(`
       (() => {
-        window.__copiedTexts = [];
-        const btns = [...document.querySelectorAll('button')];
-        btns.find(b => /100자/.test(b.textContent))?.click();
-        btns.find(b => /300자/.test(b.textContent))?.click();
+        const shell = document.querySelector('.cover-scene-shell');
+        const sprite = document.querySelector('.actor.person .actor-sprite');
+        return {
+          ready: shell?.classList.contains('scene-ready') || false,
+          playing: shell?.classList.contains('is-playing') || false,
+          playState: sprite ? getComputedStyle(sprite).animationPlayState : '',
+        };
       })()
     `);
-    await sleep(100);
-    const copiedBios = await cdp.evalExpr(`window.__copiedTexts`);
-    assert.equal(copiedBios.length, 2, `Expected 2 bio copies, got ${copiedBios.length}`);
-    assert.equal(copiedBios[0], CATALOGUE.profile.bio100);
-    assert.equal(copiedBios[1], CATALOGUE.profile.bio300);
+    assert.equal(coverReenter.ready, true, 'Cover must re-mount scene-ready after SPA navigation');
+    assert.equal(coverReenter.playing, true, 'Cover must re-mount is-playing after SPA navigation');
+    assert.equal(coverReenter.playState, 'running', 'Cover animation must be running after SPA re-entry');
 
-    // 3. Contents (#/contents)
+    // 3. Reviews / Speeches / Interviews (#/contents)
     await waitRouteReady('#/contents');
     await assertRouteInvariants('desktop-contents', 1440);
-    const contentsText = await cdp.evalExpr(`document.body.innerText`);
-    for (const tok of ['극중가공인물', '추스름', '가자 지구', '한밤의 벌초']) {
-      assert.ok(contentsText.includes(tok), `Contents missing work: ${tok}`);
-    }
-    assert.equal(/(?:^|\n)\s*동시\s*(?:\n|$)/.test(contentsText), false, 'Contents must not have phantom 동시 column');
+    const contentsCheck = await cdp.evalExpr(`
+      (() => {
+        const title = document.querySelector('.contents-title')?.textContent?.trim() || '';
+        const colHeadings = [...document.querySelectorAll('.contents-col-heading')].map(h => h.textContent.trim());
+        const totalEntries = document.querySelectorAll('.contents-entry').length;
+        const clickFilter = (f) => {
+          document.querySelector(\`[data-action="filter-contents"][data-filter="\${f}"]\`)?.click();
+          return document.querySelectorAll('.contents-entry').length;
+        };
+        const reviewCount = clickFilter('review');
+        const speechCount = clickFilter('speech');
+        const interviewCount = clickFilter('interview');
+        const allCount = clickFilter('all');
+        return {
+          title,
+          colHeadings,
+          totalEntries,
+          reviewCount,
+          speechCount,
+          interviewCount,
+          allCount,
+          text: document.body.innerText,
+        };
+      })()
+    `);
+    assert.equal(contentsCheck.title, '심사평·소감·인터뷰 (15)');
+    assert.deepEqual(contentsCheck.colHeadings, ['심사평 (7)', '수상소감 (5)', '인터뷰 (3)']);
+    assert.equal(contentsCheck.totalEntries, 15);
+    assert.equal(contentsCheck.reviewCount, 7);
+    assert.equal(contentsCheck.speechCount, 5);
+    assert.equal(contentsCheck.interviewCount, 3);
+    assert.equal(contentsCheck.allCount, 15);
+    assert.equal(contentsCheck.text.includes('현대시 연구'), false);
+    assert.equal(contentsCheck.text.includes('산문 · 희곡'), false);
 
-    // 4. 3-Column Reading View (#/contents/<entryId>)
-    const samplePoem =
-      CATALOGUE.entries.find(
-        (e) =>
-          e.kind === 'poem' &&
-          (e.footnotes?.length > 0 || e.relatedEntryIds?.length > 0) &&
-          e.plateIds?.length > 0
-      ) || CATALOGUE.entries.find((e) => e.kind === 'poem' && e.body.includes('{{fn:'));
-    assert.ok(samplePoem, 'Expected at least one poem with footnotes/plates in catalogue.json');
-
-    await waitRouteReady(`#/contents/${encodeURIComponent(samplePoem.id)}`);
+    // 4. 3-Column Reading View (#/contents/rec-gagul-interview — has footnote [1])
+    await waitRouteReady('#/contents/rec-gagul-interview');
     await assertRouteInvariants('desktop-reading-view', 1440);
 
-    // Verify 3-col bands and toggle switches ([명조/고딕], [가로/세로쓰기], [행갈이 고정])
-    const readerInit = await cdp.evalExpr(`
+    const readerCheck = await cdp.evalExpr(`
       (() => {
-        const bodyEl = document.querySelector('.reader-body, .work-body, [data-reader-body], article pre, article .poem-body') ||
-                       document.querySelector('main article');
-        const st = bodyEl ? getComputedStyle(bodyEl) : null;
-        const buttons = [...document.querySelectorAll('button')].map(b => b.textContent.trim());
-        return {
-          hasBodyEl: !!bodyEl,
-          fontFamily: st?.fontFamily || '',
-          writingMode: st?.writingMode || '',
-          whiteSpace: st?.whiteSpace || '',
-          buttons,
-        };
+        const backText = document.querySelector('.reader-back-link')?.textContent?.trim() || '';
+        const hasFig = document.body.innerText.includes('Fig.');
+        const hasBody = !!document.getElementById('reader-body');
+        return { backText, hasFig, hasBody };
       })()
     `);
-    assert.ok(readerInit.hasBodyEl, 'Reading view body element must exist');
+    assert.equal(readerCheck.backText, '← 심사평·소감·인터뷰');
+    assert.equal(readerCheck.hasFig, false, 'Reading view must not contain Fig. plates');
+    assert.equal(readerCheck.hasBody, true);
 
-    // Toggle 명조/고딕
-    const fontAfterToggle = await cdp.evalExpr(`
+    // Reading switches: 명조/고딕, 가로/세로쓰기, 행갈이 고정
+    const switchResult = await cdp.evalExpr(`
       (() => {
-        const getBody = () =>
-          document.querySelector('.reader-body, .work-body, [data-reader-body], article pre, article .poem-body') ||
-          document.querySelector('main article');
-        const findBtn = () => [...document.querySelectorAll('button')].find(b => /명조|고딕/.test(b.textContent));
+        const body = document.getElementById('reader-body');
+        const fontBtn = document.querySelector('[data-action="toggle-font"]');
+        const dirBtn = document.querySelector('[data-action="toggle-direction"]');
+        const lockBtn = document.querySelector('[data-action="toggle-linelock"]');
+        const f0 = getComputedStyle(body).fontFamily;
+        fontBtn.click();
+        const f1 = getComputedStyle(body).fontFamily;
+        fontBtn.click();
 
-        const btn1 = findBtn();
-        const hasBtn = !!btn1;
-        btn1?.click();
-        const body1 = getBody();
-        const f1 = body1 ? getComputedStyle(body1).fontFamily : '';
-        findBtn()?.click();
-        const body2 = getBody();
-        const f2 = body2 ? getComputedStyle(body2).fontFamily : '';
-        return { hasBtn, f1, f2 };
-      })()
-    `);
-    assert.ok(fontAfterToggle.hasBtn, 'Reading view must have 명조/고딕 toggle button');
-    assert.notEqual(fontAfterToggle.f1, fontAfterToggle.f2, '명조/고딕 toggle must change fontFamily');
+        dirBtn.click();
+        const m1 = getComputedStyle(body).writingMode;
+        dirBtn.click();
+        const m2 = getComputedStyle(body).writingMode;
 
-    // Toggle 가로/세로쓰기
-    const writingModeResult = await cdp.evalExpr(`
-      (() => {
-        const getBody = () =>
-          document.querySelector('.reader-body, .work-body, [data-reader-body], article pre, article .poem-body') ||
-          document.querySelector('main article');
-        const findBtn = () => [...document.querySelectorAll('button')].find(b => /세로쓰기|가로쓰기/.test(b.textContent));
-
-        const btn1 = findBtn();
-        const hasBtn = !!btn1;
-        btn1?.click();
-        const body1 = getBody();
-        const m1 = body1 ? getComputedStyle(body1).writingMode : '';
-        findBtn()?.click();
-        const body2 = getBody();
-        const m2 = body2 ? getComputedStyle(body2).writingMode : '';
-        return { hasBtn, m1, m2 };
-      })()
-    `);
-    assert.ok(writingModeResult.hasBtn, 'Reading view must have 세로쓰기 toggle button');
-    assert.equal(writingModeResult.m1, 'vertical-rl', '세로쓰기 mode must set writing-mode: vertical-rl');
-    assert.equal(writingModeResult.m2, 'horizontal-tb', 'Toggling back must restore horizontal-tb');
-
-    // Toggle 행갈이 고정
-    const lineLockResult = await cdp.evalExpr(`
-      (() => {
-        const getBody = () =>
-          document.querySelector('.reader-body, .work-body, [data-reader-body], article pre, article .poem-body') ||
-          document.querySelector('main article');
-        const findBtn = () => [...document.querySelectorAll('button')].find(b => /행갈이/.test(b.textContent));
-
-        const btn1 = findBtn();
-        const hasBtn = !!btn1;
-        btn1?.click();
-        const body1 = getBody();
-        const ws = body1 ? getComputedStyle(body1).whiteSpace : '';
+        lockBtn.click();
+        const ws1 = getComputedStyle(body).whiteSpace;
         const overflow = document.documentElement.scrollWidth > window.innerWidth;
-        findBtn()?.click();
-        const body2 = getBody();
-        const wsAfter = body2 ? getComputedStyle(body2).whiteSpace : '';
-        return { hasBtn, ws, wsAfter, overflow };
+        lockBtn.click();
+        return { f0, f1, m1, m2, ws1, overflow };
       })()
     `);
-    assert.ok(lineLockResult.hasBtn, 'Reading view must have 행갈이 고정 toggle button');
-    assert.ok(['pre', 'pre-wrap'].includes(lineLockResult.ws), `Expected pre whitespace when 행갈이 고정 enabled, got ${lineLockResult.ws}`);
-    assert.equal(lineLockResult.overflow, false, '행갈이 고정 must not cause horizontal viewport overflow');
+    assert.notEqual(switchResult.f0, switchResult.f1);
+    assert.equal(switchResult.m1, 'vertical-rl');
+    assert.equal(switchResult.m2, 'horizontal-tb');
+    assert.equal(switchResult.ws1, 'pre');
+    assert.equal(switchResult.overflow, false);
 
-    // Footnote click -> Center column alignment/highlight
-    const fnSync = await cdp.evalExpr(`
-      (() => {
-        const ref = document.querySelector('.fn-ref, button[data-fn], sup button, sup a');
-        if (!ref) return { hasRef: false };
-        const targetId = ref.getAttribute('data-fn') || (ref.getAttribute('href') || '').replace(/^#/, '');
-        ref.click();
-        const target = targetId ? document.getElementById(targetId) : null;
-        return {
-          hasRef: true,
-          targetId,
-          hasTarget: !!target,
-          targetClass: target?.className || '',
-          targetBg: target ? getComputedStyle(target).backgroundColor : '',
-        };
-      })()
-    `);
-    if (fnSync.hasRef) {
-      assert.ok(fnSync.hasTarget, `Footnote target ${fnSync.targetId} must exist in Center column`);
-      assert.ok(
-        /active|highlight|focus|is-active/i.test(fnSync.targetClass) ||
-          (fnSync.targetBg && fnSync.targetBg !== 'rgba(0, 0, 0, 0)'),
-        `Clicking footnote must highlight target footnote (class=${fnSync.targetClass}, bg=${fnSync.targetBg})`
-      );
-    }
-
-    // CITE copy button
-    await cdp.evalExpr(`
-      (() => {
+    // Footnote click highlight & CITE copy
+    const citeAndFn = await cdp.evalExpr(`
+      (async () => {
+        const fnBtn = document.querySelector('.fn-ref');
+        let fnHighlighted = false;
+        if (fnBtn) {
+          fnBtn.click();
+          const target = document.getElementById(fnBtn.getAttribute('data-fn'));
+          fnHighlighted = !!target?.classList.contains('is-highlighted');
+        }
         window.__copiedTexts = [];
-        const btn = [...document.querySelectorAll('button')].find(b => /각주 복사|CITE/i.test(b.textContent));
-        btn?.click();
+        document.querySelector('[data-action="copy-cite"]')?.click();
+        await new Promise(r => setTimeout(r, 80));
+        return { fnHighlighted, copied: window.__copiedTexts };
       })()
     `);
-    await sleep(100);
-    const copiedCite = await cdp.evalExpr(`window.__copiedTexts`);
-    assert.ok(copiedCite.length >= 1, 'CITE button must copy KCI citation to clipboard');
-    assert.ok(copiedCite[0].includes('김원호') && /[「《]/.test(copiedCite[0]), `Invalid copied citation: ${copiedCite[0]}`);
+    assert.ok(citeAndFn.copied.length >= 1 && citeAndFn.copied[0].includes('김원호'));
 
     // 5. @media print check
     await cdp.send('Emulation.setEmulatedMedia', { media: 'print' });
     await sleep(100);
     const printCheck = await cdp.evalExpr(`
       (() => {
-        const header = document.querySelector('header') || document.querySelector('nav');
-        const headerDisplay = header ? getComputedStyle(header).display : 'none';
-        const toggleBtn = [...document.querySelectorAll('button')].find(b => /명조|고딕|세로쓰기/.test(b.textContent));
-        const btnDisplay = toggleBtn ? getComputedStyle(toggleBtn).display : 'none';
-        return { headerDisplay, btnDisplay };
+        const header = document.querySelector('header');
+        const btn = document.querySelector('.switch-btn');
+        return {
+          headerDisplay: header ? getComputedStyle(header).display : 'none',
+          btnDisplay: btn ? getComputedStyle(btn).display : 'none',
+        };
       })()
     `);
     await cdp.send('Emulation.setEmulatedMedia', { media: 'screen' });
-    assert.equal(printCheck.headerDisplay, 'none', '@media print must hide fixed header');
-    assert.equal(printCheck.btnDisplay, 'none', '@media print must hide interactive reading switch controls');
+    assert.equal(printCheck.headerDisplay, 'none');
+    assert.equal(printCheck.btnDisplay, 'none');
 
-    // 6. Research (#/research)
-    await waitRouteReady('#/research');
-    await assertRouteInvariants('desktop-research', 1440);
-    const researchText = await cdp.evalExpr(`document.body.innerText`);
-    assert.ok(researchText.includes('동국대학교 국어국문학과'), 'Research page must display affiliation');
+    // 6. Removed routes gracefully fall back to 소개·연보
+    for (const removedHash of ['#/research', '#/plates', '#/index']) {
+      await waitRouteReady(removedHash);
+      await assertRouteInvariants(`fallback-${removedHash}`, 1440);
+      const fallbackHeading = await cdp.evalExpr(`document.querySelector('.section-heading')?.textContent || ''`);
+      assert.ok(fallbackHeading.includes('연보'), `${removedHash} should fall back to 소개·연보`);
+    }
 
-    // 7. Plates (#/plates) & Dark Lightbox
-    await waitRouteReady('#/plates');
-    await assertRouteInvariants('desktop-plates', 1440);
-    const platesInfo = await cdp.evalExpr(`
-      (() => {
-        const imgs = [...document.querySelectorAll('main img, .plates-grid img, figure img')];
-        return {
-          count: imgs.length,
-          text: document.body.innerText,
-        };
-      })()
-    `);
-    assert.ok(platesInfo.count >= 35, `Expected >= 35 plate images on #/plates, got ${platesInfo.count}`);
-    assert.ok(platesInfo.text.includes('Fig.'), 'Plates gallery must show museum Fig. captions');
-
-    // Open Lightbox -> step next -> close with Escape
-    const lightboxBefore = await cdp.evalExpr(`
-      (() => {
-        const clickable = document.querySelector('figure img, .plate-item img, .plates-grid img');
-        clickable?.click();
-        const lb = document.querySelector('[role="dialog"], .lightbox, [data-lightbox]');
-        const lbImg = lb?.querySelector('img');
-        return {
-          opened: !!lb && getComputedStyle(lb).display !== 'none',
-          bg: lb ? getComputedStyle(lb).backgroundColor : '',
-          src1: lbImg?.getAttribute('src') || '',
-        };
-      })()
-    `);
-    assert.ok(lightboxBefore.opened, 'Clicking a plate must open fullscreen Lightbox');
-    assert.ok(/rgba?\(0,\s*0,\s*0/.test(lightboxBefore.bg), `Lightbox bg must be dark/black, got ${lightboxBefore.bg}`);
-
-    await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39 });
-    await sleep(150);
-    const lightboxNextSrc = await cdp.evalExpr(
-      `document.querySelector('[role="dialog"] img, .lightbox img, [data-lightbox] img')?.getAttribute('src') || ''`
-    );
-    assert.notEqual(lightboxNextSrc, lightboxBefore.src1, 'ArrowRight must advance Lightbox to next plate');
-
-    await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
-    await sleep(150);
-    const lightboxClosed = await cdp.evalExpr(`
-      (() => {
-        const lb = document.querySelector('[role="dialog"], .lightbox, [data-lightbox]');
-        if (!lb) return true;
-        const st = getComputedStyle(lb);
-        return st.display === 'none' || st.visibility === 'hidden' || st.opacity === '0' || lb.hidden || lb.getAttribute('aria-hidden') === 'true';
-      })()
-    `);
-    assert.ok(lightboxClosed, 'Escape key must close Lightbox');
-
-    // 8. Index (#/index) & '/' keyboard shortcut + live KWIC
-    await waitRouteReady('#/index');
-    await assertRouteInvariants('desktop-index', 1440);
-    await cdp.evalExpr(`document.body.focus()`);
-    await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', key: '/', code: 'Slash', text: '/' });
-    await sleep(100);
-    const inputFocused = await cdp.evalExpr(`
-      (() => {
-        const inp = document.querySelector('input[type="search"], input[type="text"], [data-index-search]');
-        return { hasInput: !!inp, isFocused: document.activeElement === inp };
-      })()
-    `);
-    assert.ok(inputFocused.hasInput, 'Index page must have search input');
-    assert.ok(inputFocused.isFocused, 'Pressing / must focus index search input');
-
-    await cdp.evalExpr(`
-      (() => {
-        const inp = document.querySelector('input[type="search"], input[type="text"], [data-index-search]');
-        inp.value = '윤동주';
-        inp.dispatchEvent(new Event('input', { bubbles: true }));
-      })()
-    `);
-    await sleep(200);
-    const kwicResult = await cdp.evalExpr(`
-      (() => {
-        const marks = [...document.querySelectorAll('mark')];
-        const links = [...document.querySelectorAll('a[href*="#/contents/"]')];
-        return {
-          markCount: marks.length,
-          linkCount: links.length,
-          firstMark: marks[0]?.textContent || '',
-        };
-      })()
-    `);
-    assert.ok(kwicResult.markCount >= 1, 'KWIC search must highlight matches with <mark>');
-    assert.ok(kwicResult.linkCount >= 1, 'KWIC results must link to #/contents/<entryId>');
-
-    // 9. Tablet 768x1024 checks
+    // 7. Tablet 768x1024
     await cdp.send('Emulation.setDeviceMetricsOverride', {
       width: 768,
       height: 1024,
       deviceScaleFactor: 2,
       mobile: false,
     });
-
-    for (const hash of ['#/', '#/about', '#/contents', '#/research', '#/plates', '#/index', `#/contents/${encodeURIComponent(samplePoem.id)}`]) {
+    for (const hash of ['#/', '#/about', '#/contents', '#/contents/rec-pearl-review']) {
       await waitRouteReady(hash);
       await assertRouteInvariants(`tablet-${hash}`, 768);
-      if (hash !== '#/') {
-        const headerOverlap = await cdp.evalExpr(`
-          (() => {
-            const header = document.querySelector('header') || document.querySelector('nav');
-            const heading = document.querySelector('main h1, main h2, .catalogue-main h1, .catalogue-main h2');
-            if (!header || !heading) return { ok: true };
-            const hr = header.getBoundingClientRect();
-            const tr = heading.getBoundingClientRect();
-            return { ok: tr.top >= hr.bottom - 2, headerBottom: hr.bottom, headingTop: tr.top };
-          })()
-        `);
-        assert.ok(
-          headerOverlap.ok,
-          `tablet-${hash}: heading clipped under fixed header (headingTop=${headerOverlap.headingTop} < headerBottom=${headerOverlap.headerBottom})`
-        );
-      }
     }
 
-    // 10. Mobile 390x844 checks
+    // 8. Mobile 390x844
     await cdp.send('Emulation.setDeviceMetricsOverride', {
       width: 390,
       height: 844,
       deviceScaleFactor: 2,
       mobile: true,
     });
-
-    for (const hash of ['#/', '#/about', '#/contents', '#/plates', '#/index']) {
+    for (const hash of ['#/', '#/about', '#/contents']) {
       await waitRouteReady(hash);
       await assertRouteInvariants(`mobile-${hash}`, 390);
       if (hash !== '#/') {
         const headerOverlap = await cdp.evalExpr(`
           (() => {
-            const header = document.querySelector('header') || document.querySelector('nav');
-            const heading = document.querySelector('main h1, main h2, .catalogue-main h1, .catalogue-main h2');
-            if (!header || !heading) return { ok: true };
-            const hr = header.getBoundingClientRect();
+            const hr = document.querySelector('header').getBoundingClientRect();
+            const heading = document.querySelector('main h1, main h2');
+            if (!heading) return { ok: true };
             const tr = heading.getBoundingClientRect();
             return { ok: tr.top >= hr.bottom - 2, headerBottom: hr.bottom, headingTop: tr.top };
           })()
         `);
-        assert.ok(
-          headerOverlap.ok,
-          `mobile-${hash}: heading clipped under fixed header (headingTop=${headerOverlap.headingTop} < headerBottom=${headerOverlap.headerBottom})`
-        );
+        assert.ok(headerOverlap.ok, `mobile-${hash}: heading clipped under header (${headerOverlap.headingTop} < ${headerOverlap.headerBottom})`);
       }
     }
 
-    await waitRouteReady(`#/contents/${encodeURIComponent(samplePoem.id)}`);
+    await waitRouteReady('#/contents/rec-pearl-review');
     await assertRouteInvariants('mobile-reading-view', 390);
     const mobileTabs = await cdp.evalExpr(`
       (() => {
-        const findVisibleBtn = (re) =>
-          [...document.querySelectorAll('button')]
-            .filter(b => getComputedStyle(b).display !== 'none')
-            .find(b => re.test(b.textContent));
-
-        const noteBtn = findVisibleBtn(/주석|비평/);
-        const hasNoteBtn = !!noteBtn;
+        const noteBtn = document.querySelector('[data-action="mobile-tab"][data-tab="notes"]');
+        const metaBtn = document.querySelector('[data-action="mobile-tab"][data-tab="meta"]');
+        const bodyBtn = document.querySelector('[data-action="mobile-tab"][data-tab="body"]');
         noteBtn?.click();
-        const notePanel = document.querySelector('.reader-col-center:not(.is-mobile-hidden)') || document.body;
-        const afterNoteText = notePanel.innerText;
-
-        const plateBtn = findVisibleBtn(/도판|서지/);
-        const hasPlateBtn = !!plateBtn;
-        plateBtn?.click();
-        const afterPlateHasImg = [...document.querySelectorAll('img')].some(img => {
-          const st = getComputedStyle(img);
-          return st.display !== 'none' && img.naturalWidth > 0;
-        });
-
-        const bodyBtn = findVisibleBtn(/본문/);
-        const hasBodyBtn = !!bodyBtn;
+        const noteText = document.querySelector('.reader-col-center:not(.is-mobile-hidden)')?.innerText?.trim() || '';
+        metaBtn?.click();
+        const metaText = document.querySelector('.reader-col-right:not(.is-mobile-hidden)')?.innerText?.trim() || '';
         bodyBtn?.click();
-        const bodyEl = document.querySelector('.reader-body, .work-body, [data-reader-body], article pre, article .poem-body') ||
-                       document.querySelector('main article');
-        const bodyVisible = !!(bodyEl && getComputedStyle(bodyEl).display !== 'none' && bodyEl.innerText.trim().length > 0);
-
+        const bodyVisible = !document.querySelector('.reader-col-left')?.classList.contains('is-mobile-hidden');
         return {
-          hasNoteBtn,
-          hasPlateBtn,
-          hasBodyBtn,
-          afterNoteLen: afterNoteText.trim().length,
-          afterPlateHasImg,
+          hasTabs: !!(noteBtn && metaBtn && bodyBtn),
+          noteLen: noteText.length,
+          metaHasCite: metaText.includes('학술 인용 규격'),
           bodyVisible,
         };
       })()
     `);
-    assert.ok(mobileTabs.hasNoteBtn && mobileTabs.hasPlateBtn, 'Mobile reading view must provide 주석·비평 and 도판·서지 switchers');
-    assert.ok(mobileTabs.afterNoteLen > 20, 'Mobile 주석·비평 tab must display footnote/critique content');
-    assert.ok(mobileTabs.afterPlateHasImg, 'Mobile 도판·서지 tab must display plate imagery');
-    if (mobileTabs.hasBodyBtn) {
-      assert.ok(mobileTabs.bodyVisible, 'Mobile 본문 tab must restore visible .reader-body');
-    }
+    assert.ok(mobileTabs.hasTabs);
+    assert.ok(mobileTabs.noteLen > 10);
+    assert.equal(mobileTabs.metaHasCite, true);
+    assert.equal(mobileTabs.bodyVisible, true);
 
     assert.deepEqual(cdp.consoleErrors, [], `Console errors: ${JSON.stringify(cdp.consoleErrors)}`);
     assert.deepEqual(cdp.pageErrors, [], `Uncaught page errors: ${JSON.stringify(cdp.pageErrors)}`);

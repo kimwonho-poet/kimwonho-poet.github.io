@@ -41,6 +41,9 @@ const FORBIDDEN_LITERALS = [
   { name: 'legacy_admin_html', value: b64('YWRtaW4uaHRtbA==') },
   { name: 'legacy_admin_login', value: b64('6rSA66as7J6QIOuhnOq3uOyduA==') },
   { name: 'legacy_guestbook', value: b64('67Cp66qF66Gd') },
+  // Removed creative work full-text lines must never leak anywhere
+  { name: 'removed_poem_akgi', value: b64('64Sk66qo64KcIOyEnOyWkeyVheq4sOulvCDrs7Tqs6Ag7J6I64uk') },
+  { name: 'removed_poem_uju', value: b64('7Jqw66asIOyasOyjvOycoOyYgeydhCDtlZjsnpA=') },
 ];
 
 const FORBIDDEN_REGEXES = [
@@ -71,7 +74,6 @@ const COMPANION_TITLES_ALL = [
   b64('7IKs65287KeEIO2SjeqyvQ=='),
 ];
 
-// Unambiguous distinctive titles that must never appear anywhere in public outputs
 const COMPANION_TITLES_DISTINCTIVE = [
   b64('64KZ7Zal'),
   b64('6rO16rO1LCDqsJzsnbgsIOqzteqzteqwnOyduOqzteqwhA=='),
@@ -161,7 +163,7 @@ function assertCleanText(label, text) {
   }
 }
 
-test('zero PII, consent forms, thesis drafts, legacy admin, and unpublished companion titles in source & data files', () => {
+test('zero PII, consent forms, thesis drafts, legacy admin, unpublished titles, and removed creative texts in source & data files', () => {
   const files = collectScannableTextFiles();
   assert.ok(files.length >= 5, `Expected source/data files to scan, found ${files.length}`);
   assert.ok(fs.existsSync(path.join(ROOT, 'index.html')), 'index.html must exist');
@@ -174,72 +176,57 @@ test('zero PII, consent forms, thesis drafts, legacy admin, and unpublished comp
   }
 });
 
-test('catalogue.json has no unpublished companion work entries, external image URLs, or data:image URIs', () => {
+test('catalogue.json has no creative works, external image URLs, or data:image URIs', () => {
   const catPath = path.join(ROOT, 'data', 'catalogue.json');
   const raw = fs.readFileSync(catPath, 'utf8');
   const data = JSON.parse(raw);
 
-  // Zero data:image URIs anywhere in catalogue.json
   assert.equal(/data:image\//i.test(raw), false, 'catalogue.json must not contain data:image URIs');
-
-  // Zero external image URLs in site.ogImage, profile.photo, plates[].src
   assert.equal(/^https?:\/\//i.test(data.site?.ogImage || ''), false, 'site.ogImage must be local path');
   assert.equal(/^https?:\/\//i.test(data.profile?.photo || ''), false, 'profile.photo must be local path');
-  for (const plate of data.plates || []) {
-    assert.equal(/^https?:\/\//i.test(plate.src || ''), false, `plate ${plate.id} src must be local, got ${plate.src}`);
-    assert.equal(/^data:/i.test(plate.src || ''), false, `plate ${plate.id} src must not be data URI`);
-  }
 
-  // Exact entry & index title blocklist check for all 9 companion poems
   const forbiddenSet = new Set(COMPANION_TITLES_ALL);
   for (const entry of data.entries || []) {
     assert.equal(forbiddenSet.has((entry.title || '').trim()), false, `Forbidden companion entry title: ${entry.title}`);
-  }
-  for (const idxTitle of data.index?.titles || []) {
-    assert.equal(forbiddenSet.has((idxTitle.term || '').trim()), false, `Forbidden companion index title: ${idxTitle.term}`);
+    assert.equal(['poem', 'prose', 'play'].includes(entry.kind), false, `Creative work entry must not exist: ${entry.id}`);
   }
 });
 
-test('zero PII or unpublished content leaked in generated PDFs', () => {
+test('zero PII or removed content leaked in 1-page resume PDF (and dossier PDF is absent)', () => {
   const pdfDir = path.join(ROOT, 'assets', 'pdf');
   const resumePdf = path.join(pdfDir, '김원호_문학활동이력서_A4.pdf');
   const dossierPdf = path.join(pdfDir, '김원호_문학활동자료집_A4.pdf');
 
   assert.ok(fs.existsSync(resumePdf), 'Resume PDF must exist');
-  assert.ok(fs.existsSync(dossierPdf), 'Dossier PDF must exist');
+  assert.equal(fs.existsSync(dossierPdf), false, 'Dossier PDF must not exist');
 
   const pyScript = `
 import json, sys, fitz
-out = {}
-for p in sys.argv[1:]:
-    doc = fitz.open(p)
-    out[p] = "\\n".join(page.get_text("text") for page in doc)
-print(json.dumps(out, ensure_ascii=False))
+doc = fitz.open(sys.argv[1])
+print(json.dumps("\\n".join(page.get_text("text") for page in doc), ensure_ascii=False))
 `;
-  const stdout = execFileSync('python3', ['-c', pyScript, resumePdf, dossierPdf], {
+  const stdout = execFileSync('python3', ['-c', pyScript, resumePdf], {
     encoding: 'utf8',
-    maxBuffer: 20 * 1024 * 1024,
+    maxBuffer: 10 * 1024 * 1024,
   });
-  const texts = JSON.parse(stdout);
-  for (const [pdfPath, text] of Object.entries(texts)) {
-    assert.ok(text.trim().length > 50, `${path.basename(pdfPath)} extracted text is unexpectedly empty`);
-    assertCleanText(`PDF:${path.basename(pdfPath)}`, text);
-  }
+  const text = JSON.parse(stdout);
+  assert.ok(text.trim().length > 50, 'Resume PDF extracted text is unexpectedly empty');
+  assertCleanText(`PDF:${path.basename(resumePdf)}`, text);
 });
 
-test('all plates, portrait, and OG images contain zero EXIF, XMP, or IPTC metadata', () => {
-  const plateFiles = walkFiles(path.join(ROOT, 'assets', 'plates'), (f) => /\.(webp|png|jpe?g)$/i.test(f));
-  const extraImages = [
+test('all cover motion, portrait, favicon, and OG images contain zero EXIF, XMP, or IPTC metadata', () => {
+  const allImages = [
+    ...walkFiles(path.join(ROOT, 'assets', 'home-motion'), (f) => /\.(webp|png|jpe?g)$/i.test(f)),
     path.join(ROOT, 'assets', 'profile-bw.webp'),
     path.join(ROOT, 'assets', 'og-catalogue.png'),
+    path.join(ROOT, 'assets', 'apple-touch-icon.png'),
   ];
 
-  assert.ok(plateFiles.length >= 35, `Expected >= 35 plate images under assets/plates, found ${plateFiles.length}`);
-  for (const img of extraImages) {
+  assert.ok(allImages.length >= 5, `Expected >= 5 site images, found ${allImages.length}`);
+  for (const img of allImages) {
     assert.ok(fs.existsSync(img), `Expected image ${path.relative(ROOT, img)} to exist`);
   }
 
-  const allImages = [...plateFiles, ...extraImages];
   const pyCheck = `
 import json, sys
 from PIL import Image
@@ -272,8 +259,8 @@ print(json.dumps(bad, ensure_ascii=False))
   assert.deepEqual(violations, [], `Images with unstripped metadata: ${JSON.stringify(violations)}`);
 });
 
-test('legacy Vercel editor and admin files are completely removed', () => {
-  const forbiddenLegacyFiles = [
+test('removed plates, dossier PDF, obsolete scripts, and legacy Vercel editor files are absent', () => {
+  const forbiddenPaths = [
     'admin.html',
     'api/editor.mjs',
     'atelier-x7k2.html',
@@ -287,12 +274,16 @@ test('legacy Vercel editor and admin files are completely removed', () => {
     'field.png',
     'profile.jpg',
     'assets/editor',
-    'assets/home-motion',
     'assets/activities',
     'assets/reader',
+    'assets/plates',
+    'assets/pdf/김원호_문학활동자료집_A4.pdf',
+    'data/obsidian-sync-manifest.json',
+    'scripts/build_data.py',
+    'scripts/sync_obsidian.py',
     'lib',
   ];
-  for (const rel of forbiddenLegacyFiles) {
-    assert.equal(fs.existsSync(path.join(ROOT, rel)), false, `Legacy v1/editor path must be removed: ${rel}`);
+  for (const rel of forbiddenPaths) {
+    assert.equal(fs.existsSync(path.join(ROOT, rel)), false, `Removed/legacy path must not exist: ${rel}`);
   }
 });

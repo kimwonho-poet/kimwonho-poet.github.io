@@ -80,8 +80,10 @@ print(json.dumps({
   return JSON.parse(stdout);
 }
 
-test('resume PDF is strictly 1 A4 portrait page with pure black KoPub typography and complete summary', () => {
+test('resume PDF is strictly 1 A4 portrait page with pure black KoPub typography and zero bio/research/dossier text', () => {
   assert.ok(fs.existsSync(RESUME_PDF), 'Resume PDF must exist');
+  assert.equal(fs.existsSync(DOSSIER_PDF), false, 'Dossier PDF must be removed');
+
   const stat = fs.statSync(RESUME_PDF);
   assert.ok(stat.size > 10_000, `Resume PDF unexpectedly small: ${stat.size}`);
 
@@ -108,56 +110,37 @@ test('resume PDF is strictly 1 A4 portrait page with pure black KoPub typography
   for (const required of [
     '김원호',
     '金元晧',
+    '시 · 산문',
     '동국대학교',
     '윤동주',
     '한밤의 벌초',
     '반장갑',
     '심사위원 특별 언급',
+    '시결',
+    '미네르바',
+    '극중가공인물',
     'kimwonho-poet.github.io',
     'ssonss81@naver.com',
   ]) {
     assert.ok(txt.includes(required), `Resume PDF missing required content: ${required}`);
   }
+
+  for (const forbidden of [
+    '약력 및 연구 분야',
+    '현대시 연구',
+    '연구 축',
+    '증빙 자료집',
+    '학위논문',
+    '실물 지면 도판',
+  ]) {
+    assert.equal(txt.includes(forbidden), false, `Resume PDF must not contain removed text: ${forbidden}`);
+  }
+
   const deprecatedRolePhrase = Buffer.from('7Iuc7J24IOyngOunneyDnQ==', 'base64').toString('utf8');
   assert.equal(txt.includes(deprecatedRolePhrase), false, 'Resume PDF must not contain deprecated role phrase');
 });
 
-test('dossier PDF is multi-page A4 portrait <= 15MB with zero blank pages, zero U+FFFD, KoPub fonts, and #000000 ink', () => {
-  assert.ok(fs.existsSync(DOSSIER_PDF), 'Dossier PDF must exist');
-  const stat = fs.statSync(DOSSIER_PDF);
-  assert.ok(stat.size > 50_000, `Dossier PDF unexpectedly small: ${stat.size}`);
-  assert.ok(stat.size <= 15 * 1024 * 1024, `Dossier PDF exceeds 15MB limit: ${stat.size}`);
-
-  const info = inspectPdf(DOSSIER_PDF);
-  assert.ok(info.pageCount >= 2, `Dossier PDF must have >= 2 pages, got ${info.pageCount}`);
-  assert.equal(info.replacementChars, 0, 'Dossier PDF contains U+FFFD replacement glyphs');
-
-  for (const page of info.pages) {
-    assert.ok(
-      Math.abs(page.width - 595.28) < 2 && Math.abs(page.height - 841.89) < 2,
-      `Dossier page ${page.page} must be A4 portrait, got ${page.width}x${page.height}`
-    );
-    assert.ok(
-      page.textLen > 20 || page.imageCount > 0,
-      `Dossier page ${page.page} appears blank (textLen=${page.textLen}, imageCount=${page.imageCount})`
-    );
-  }
-
-  const hasKoPub = info.fonts.some((f) => /KoPub/i.test(f));
-  assert.ok(hasKoPub, `Dossier PDF must embed KoPub fonts; found: ${info.fonts.join(', ')}`);
-  assert.deepEqual(info.nonGray, [], `Dossier PDF must contain only grayscale/black text: ${JSON.stringify(info.nonGray)}`);
-  assert.ok(
-    info.totalSpans > 0 && info.pureBlackSpans / info.totalSpans >= 0.85,
-    `Expected >=85% pure #000000 spans in Dossier, got ${info.pureBlackSpans}/${info.totalSpans}`
-  );
-
-  const allText = info.pages.map((p) => p.text).join('\n');
-  for (const required of ['김원호', '극중가공인물', '윤동주', '한밤의 벌초', '반장갑', '심사위원 특별 언급', 'Fig.']) {
-    assert.ok(allText.includes(required), `Dossier PDF missing required content: ${required}`);
-  }
-});
-
-test('styles/pdf_bw.css enforces R3 A4 portrait B&W print typography and table contrast rules', () => {
+test('styles/pdf_bw.css enforces A4 portrait B&W print typography and table contrast rules', () => {
   assert.ok(fs.existsSync(PDF_CSS), 'styles/pdf_bw.css must exist');
   const css = fs.readFileSync(PDF_CSS, 'utf8');
 
@@ -169,24 +152,20 @@ test('styles/pdf_bw.css enforces R3 A4 portrait B&W print typography and table c
   assert.ok(css.includes('12mm 11.5mm 12mm 11.5mm'), 'pdf_bw.css must use 12mm 11.5mm 12mm 11.5mm body margins');
   assert.ok(css.includes('14mm 13mm 13mm 13mm'), 'pdf_bw.css must use 14mm 13mm 13mm 13mm first-page margins');
 
-  // KoPub Medium mapped to 400 and 500
   assert.match(css, /KoPub\s*Batang/i);
   assert.match(css, /KoPub\s*Dotum/i);
   assert.match(css, /Medium[\s\S]{0,200}font-weight:\s*400/);
   assert.match(css, /Medium[\s\S]{0,200}font-weight:\s*500/);
 
-  // Exact R3 font sizes
   for (const pt of ['6.8pt', '12.2pt', '7.6pt', '6.4pt', '6.2pt', '5.7pt', '5.3pt', '5.45pt', '5.4pt', '4.9pt']) {
-    assert.ok(css.includes(pt), `pdf_bw.css missing R3 font size ${pt}`);
+    assert.ok(css.includes(pt), `pdf_bw.css missing print font size ${pt}`);
   }
   assert.ok(/9(?:\.0)?pt/.test(css), 'pdf_bw.css missing h2 9.0pt');
   assert.ok(/7(?:\.0)?pt/.test(css), 'pdf_bw.css missing h4 7.0pt');
 
-  // Pure black ink and light-gray table header
   assert.ok(css.includes('#000000'), 'pdf_bw.css must use #000000 pure black ink');
   assert.ok(css.toLowerCase().includes('#e4e4e4'), 'pdf_bw.css must use #e4e4e4 table header background');
 
-  // No forced page-break before h1 or nav.toc
   const h1Block = css.match(/(?:^|\n)h1\s*\{[^}]*\}/);
   if (h1Block) {
     assert.equal(/(?:page-)?break-before:\s*(?:page|always)/i.test(h1Block[0]), false, 'h1 must not force break-before: page');

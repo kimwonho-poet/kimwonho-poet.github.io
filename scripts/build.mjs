@@ -13,7 +13,10 @@ const REQUIRED_ASSETS = [
   'assets/js/catalogue.js',
   'assets/og-catalogue.png',
   'assets/profile-bw.webp',
-  'assets/apple-touch-icon.png'
+  'assets/apple-touch-icon.png',
+  'assets/home-motion/landscape-black.webp',
+  'assets/home-motion/sprites-black.webp',
+  'assets/pdf/김원호_문학활동이력서_A4.pdf'
 ];
 
 function buildJsonLd(catalogue) {
@@ -27,7 +30,7 @@ function buildJsonLd(catalogue) {
     '@id': `${baseUrl}#person`,
     name: site.author || '김원호',
     alternateName: [site.authorHanja || '金元晧', site.authorEn || 'Kim Wonho'],
-    description: `${site.rolesLine || '시 · 산문 · 현대시 연구'}. ${profile.birthOrigin || ''} ${profile.affiliation || ''}`.trim(),
+    description: `${site.rolesLine || '시 · 산문'}. ${profile.birthOrigin || ''} ${profile.affiliation || ''}`.trim(),
     email: profile.email ? `mailto:${profile.email}` : 'mailto:ssonss81@naver.com',
     affiliation: {
       '@type': 'CollegeOrUniversity',
@@ -54,7 +57,7 @@ function buildJsonLd(catalogue) {
   const collection = {
     '@type': 'CollectionPage',
     '@id': `${baseUrl}#catalogue`,
-    name: site.title || '김원호 문학 도록 — KIM WONHO',
+    name: site.title || '김원호 — KIM WONHO',
     url: baseUrl,
     inLanguage: 'ko',
     about: { '@id': `${baseUrl}#person` },
@@ -105,19 +108,9 @@ function main() {
   const jsonLd = buildJsonLd(catalogue);
   injectJsonLd(indexPath, jsonLd);
 
-  const plateMissing = (catalogue.plates || []).filter(
-    (plate) => !plate.src || !fs.existsSync(path.join(SITE_ROOT, plate.src))
-  );
-  if (plateMissing.length > 0) {
-    console.error('Missing plate files referenced in data/catalogue.json:');
-    for (const p of plateMissing) console.error(`  - ${p.id}: ${p.src}`);
-    process.exitCode = 1;
-    return;
-  }
-
   console.log(
     `Build verified: ${catalogue.chronology?.length || 0} chronology, ` +
-    `${catalogue.entries?.length || 0} entries, ${catalogue.plates?.length || 0} plates, JSON-LD refreshed.`
+    `${catalogue.entries?.length || 0} records (reviews/speeches/interviews), JSON-LD refreshed.`
   );
 }
 
