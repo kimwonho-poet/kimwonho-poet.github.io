@@ -41,16 +41,27 @@ function buildJsonLd(catalogue) {
     sameAs: (profile.links || []).map((l) => l.url).filter(Boolean)
   };
 
+  const credit = (entry) => {
+    if (entry.kind !== 'review' || !entry.authorOrSpeaker) return { '@id': `${baseUrl}#person` };
+    const name = entry.authorOrSpeaker;
+    if (name === '물결서사' || name === '심사위원회') return { '@type': 'Organization', name };
+    const people = name.split(/[,·]\s*/).map((part) => ({
+      '@type': 'Person', name: part.replace(/\((?:위원장|본심|예심)\)$/, '')
+    }));
+    return people.length === 1 ? people[0] : people;
+  };
+
   const hasPart = entries.map((entry) => ({
     '@type': 'CreativeWork',
     '@id': `${baseUrl}#/contents/${encodeURIComponent(entry.id)}`,
     name: entry.title,
     genre: entry.kind,
-    datePublished: entry.year,
-    isPartOf: entry.venue,
-    author: entry.kind === 'review' && entry.authorOrSpeaker
-      ? { '@type': 'Person', name: entry.authorOrSpeaker }
-      : { '@id': `${baseUrl}#person` },
+    ...(entry.provenance === 'author-manuscript'
+      ? { dateCreated: entry.year }
+      : { datePublished: entry.datePublished || entry.year.match(/\d{4}/g)?.at(-1) }),
+    ...(entry.citation?.sourceUrl ? { citation: entry.citation.sourceUrl } : {}),
+    isPartOf: { '@type': 'CreativeWork', name: entry.venue },
+    author: credit(entry),
     url: `${baseUrl}#/contents/${encodeURIComponent(entry.id)}`
   }));
 

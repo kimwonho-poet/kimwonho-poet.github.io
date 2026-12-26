@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -150,18 +151,18 @@ test('chronology has 38 items with zero creative workIds/plateIds and preserves 
   assert.equal(`${yeonhui.title} ${yeonhui.year} ${yeonhui.editorialNote || ''}`.includes('입주 완료'), false);
 });
 
-test('entries contain strictly 15 records (7 reviews, 5 speeches, 3 interviews) and ZERO creative works', () => {
+test('entries contain 21 records (9 reviews, 7 speeches, 5 interview texts) and ZERO creative works', () => {
   const data = loadCatalogue();
   const legacyRecords = loadLegacyRecordsFromGit();
   assert.equal(legacyRecords.length, 14, 'Expected 14 legacy records in backup git commit');
 
-  assert.equal(data.entries.length, 15, `Expected strictly 15 records, got ${data.entries.length}`);
+  assert.equal(data.entries.length, 21, `Expected strictly 21 records, got ${data.entries.length}`);
 
   const countByKind = data.entries.reduce((acc, e) => {
     acc[e.kind] = (acc[e.kind] || 0) + 1;
     return acc;
   }, {});
-  assert.deepEqual(countByKind, { review: 7, speech: 5, interview: 3 });
+  assert.deepEqual(countByKind, { review: 9, speech: 7, interview: 5 });
 
   const stripFnMarkers = (s) => s.replace(/\{\{fn:\d+\}\}/g, '').replace(/\r\n/g, '\n').trim();
   for (const legacy of legacyRecords) {
@@ -224,4 +225,81 @@ print(json.dumps(out))
   assert.equal(fs.existsSync(path.join(ROOT, 'assets', 'plates')), false, 'assets/plates must be removed');
   assert.equal(fs.existsSync(path.join(ROOT, 'data', 'obsidian-sync-manifest.json')), false, 'obsidian-sync-manifest.json must be removed');
   assert.equal(fs.existsSync(path.join(ROOT, 'assets', 'pdf', '김원호_문학활동자료집_A4.pdf')), false, 'Dossier PDF must be removed');
+});
+
+test('every citation and external link belongs to its own chronology item', () => {
+  const { chronology, entries } = loadCatalogue();
+  assert.equal(new Set(entries.map((item) => item.id)).size, entries.length);
+  for (const c of chronology) {
+    const urls = c.sources.map((source) => source.url);
+    if (c.group === '발표 예정') {
+      assert.equal(c.url, '');
+      assert.deepEqual(urls, []);
+    } else {
+      assert.ok(c.url);
+      assert.equal(c.url, urls[0]);
+      assert.equal(new Set(urls).size, urls.length);
+    }
+    for (const src of c.sources) {
+      assert.ok(src.label.trim());
+      const u = new URL(src.url);
+      assert.ok(['https:', 'http:'].includes(u.protocol));
+      assert.ok(!u.searchParams.has('utm_source'));
+    }
+    assert.deepEqual([...c.recordIds].sort(), entries.filter((e) => e.chronologyId === c.id).map((e) => e.id).sort());
+  }
+  for (const e of entries) {
+    const parent = chronology.find((c) => c.id === e.chronologyId);
+    if (e.citation.sourceUrl) {
+      assert.ok(parent.sources.some((s) => s.url === e.citation.sourceUrl), e.id);
+    } else {
+      assert.equal(e.provenance, 'author-manuscript');
+      assert.ok(e.citation.sourceLabel.includes('원고'));
+    }
+    for (const id of e.relatedEntryIds) {
+      const other = entries.find((record) => record.id === id);
+      assert.equal(other.chronologyId, e.chronologyId);
+      assert.ok(other.relatedEntryIds.includes(e.id));
+    }
+  }
+  const item = (id) => chronology.find((c) => c.id === id);
+  assert.deepEqual(item('activity-1yulrux').recordIds, []);
+  assert.deepEqual(item('poetpoonyum-interview').recordIds, ['rec-poetpoonyum-interview']);
+  assert.match(item('dongdae-2026').url, /idxno=54364/);
+  assert.match(item('dongdae-2025').url, /idxno=9614/);
+  assert.match(item('jeonju-2022').url, /jeonjubook\/222615557100$/);
+  assert.match(item('uijeongbu-2021').url, /21munin\/LZ6j\/137$/);
+  assert.match(item('gyeongnam-2022').reference.location, /87쪽/);
+  assert.ok(!entries.some((e) => e.chronologyId === 'gyeongnam-2022' && e.kind === 'review'));
+});
+
+test('archival transcripts, extracts and manuscript variants retain their distinct sources', () => {
+  const { entries } = loadCatalogue();
+  const byId = (slug) => entries.find((e) => e.id === 'rec-' + slug);
+  for (const slug of ['uijeongbu-review', 'jeonju-review', 'keimyung-ceremony']) {
+    const e = byId(slug);
+    assert.equal(e.extent, 'excerpt');
+    assert.ok(e.sourceNote && e.citation.sourceUrl);
+    assert.equal(e.provenance, 'public-excerpt');
+  }
+  const manuscripts = ['jeonju-interview', 'uihyeol-speech', 'uihyeol-written'].map(byId);
+  assert.equal(manuscripts[0].questionLines.length, 5);
+  assert.equal(manuscripts[0].body.match(/^\d+\. /gm).length, 10);
+  assert.equal(manuscripts[0].extent, 'excerpt');
+  assert.equal(manuscripts[2].questionLines.length, 12);
+  for (const e of entries) {
+    for (const i of e.questionLines || []) assert.ok(e.body.split('\n')[i]?.trim());
+    if (e.variant) assert.ok(e.variant.quote && e.variant.url && e.variant.label);
+  }
+  assert.ok(manuscripts[0].body.includes(manuscripts[0].title));
+  assert.ok(!manuscripts[2].body.includes(manuscripts[1].body));
+  assert.ok(manuscripts[2].body.startsWith('2. '));
+  for (const e of manuscripts) {
+    assert.equal(e.provenance, 'author-manuscript');
+    assert.match(e.versionLabel, /원고|서면 문답/);
+    assert.ok(e.sourceNote);
+  }
+  // Includes the 2026 Dongdae review added after the v1 snapshot.
+  const dongdae = byId('dongdae-2026-poetry-review');
+  assert.equal(createHash('sha256').update(dongdae.body).digest('hex'), 'cf4b8ed0c7aa23e4b39a4717636a820b8b9d9881c9f3b4bd85a07636569a7c9d');
 });

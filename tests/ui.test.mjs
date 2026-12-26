@@ -338,7 +338,7 @@ test('full headless Chrome CDP verification across black animated cover, 3-item 
     assert.ok(jsonLdStr.includes('김원호') && jsonLdStr.includes('Kim Wonho'));
     assert.equal(jsonLdStr.includes('현대시 연구'), false, 'JSON-LD must not contain 현대시 연구');
     const collectionPart = jsonLd['@graph'].find((g) => g['@type'] === 'CollectionPage');
-    assert.equal(collectionPart.hasPart.length, 15, 'JSON-LD hasPart must list only the 15 records');
+    assert.equal(collectionPart.hasPart.length, 21, 'JSON-LD hasPart must list only the 21 records');
 
     // Cover checks: black meadow + running person & 5 hopping rabbits animation
     await assertRouteInvariants('desktop-cover', 1440);
@@ -505,15 +505,24 @@ test('full headless Chrome CDP verification across black animated cover, 3-item 
         };
       })()
     `);
-    assert.equal(contentsCheck.title, '심사평·소감·인터뷰 (15)');
-    assert.deepEqual(contentsCheck.colHeadings, ['심사평 (7)', '수상소감 (5)', '인터뷰 (3)']);
-    assert.equal(contentsCheck.totalEntries, 15);
-    assert.equal(contentsCheck.reviewCount, 7);
-    assert.equal(contentsCheck.speechCount, 5);
-    assert.equal(contentsCheck.interviewCount, 3);
-    assert.equal(contentsCheck.allCount, 15);
+    assert.equal(contentsCheck.title, '심사평·소감·인터뷰 (21)');
+    assert.deepEqual(contentsCheck.colHeadings, ['심사평 (9)', '수상소감 (7)', '인터뷰 (5)']);
+    assert.equal(contentsCheck.totalEntries, 21);
+    assert.equal(contentsCheck.reviewCount, 9);
+    assert.equal(contentsCheck.speechCount, 7);
+    assert.equal(contentsCheck.interviewCount, 5);
+    assert.equal(contentsCheck.allCount, 21);
     assert.equal(contentsCheck.text.includes('현대시 연구'), false);
     assert.equal(contentsCheck.text.includes('산문 · 희곡'), false);
+
+    await waitRouteReady('#/chronology/gyeongnam-2022');
+    assert.ok(await cdp.evalExpr("document.querySelector('.reference-info')?.innerText.includes('87쪽')"));
+    await waitRouteReady('#/contents/rec-jeonju-review');
+    assert.ok(await cdp.evalExpr("document.querySelector('.reader-work-kicker')?.innerText.includes('발췌')"));
+    assert.ok(await cdp.evalExpr("document.querySelector('.source-context a')?.href.endsWith('222615557100')"));
+    await waitRouteReady('#/contents/rec-uihyeol-written');
+    assert.ok(await cdp.evalExpr("document.querySelector('.reader-work-kicker')?.innerText.includes('서면 원고')"));
+    assert.ok(await cdp.evalExpr("document.querySelector('.colophon-box')?.innerText.includes('작가 보관')"));
 
     // 4. 3-Column Reading View (#/contents/rec-gagul-interview — has footnote [1])
     await waitRouteReady('#/contents/rec-gagul-interview');

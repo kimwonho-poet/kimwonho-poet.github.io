@@ -115,6 +115,15 @@
     return out;
   }
 
+  function readerText(entry) {
+    if (!entry.questionLines?.length) return renderBodyTokens(entry.body);
+    const questions = new Set(entry.questionLines);
+    return entry.body.split('\n').map((line, i) => {
+      const content = renderBodyTokens(line);
+      return questions.has(i) ? `<span class="question-text">${content}</span>` : content;
+    }).join('\n');
+  }
+
   function findEntry(id) {
     return (state.data?.entries || []).find((e) => e.id === id) || null;
   }
@@ -339,6 +348,41 @@
     mountCoverMotion(shell);
   }
 
+  function versionLabel(entry) {
+    return entry.versionLabel || { excerpt: '발췌', reprint: '재수록', general: '총평' }[entry.extent] || '';
+  }
+
+  function recordMeta(entry, parts) {
+    return escapeHtml([...parts, versionLabel(entry)].filter(Boolean).join(' · '));
+  }
+
+  // The manuscript itself stays intact. Short previews skip archive shelf marks.
+  function previewText(entry, maxLength) {
+    const clean = stripFootnoteTokens(entry.body)
+      .replace(/^\[출처 [^\n]+\]\s*/, '')
+      .replace(/^<수상 소감>\s*(?:\[원문 특수문자 [^\]]+\]\s*)?/, '')
+      .replace(/^심사위원[:：][^\n]+\s*/, '')
+      .replace(/\s+/g, ' ').trim();
+    return clean.length > maxLength ? clean.slice(0, maxLength) + '…' : clean;
+  }
+
+  // A table of contents proves where to look, but supplies no transcribed text.
+  function referenceInfo(item) {
+    const ref = item?.reference;
+    if (!ref) return '';
+    return `
+      <section class="reference-info" aria-label="관련 글 서지">
+        <h3 class="subsection-heading">${escapeHtml(ref.title)} · 서지</h3>
+        <p class="muted-note">${escapeHtml(ref.byline)}<br>${escapeHtml(ref.location)}</p>
+        <p class="muted-note">목차에서 수록 위치를 확인했습니다. 본문은 수록하지 않았습니다.</p>
+        <div class="reference-links">
+          <a class="inline-link" href="${escapeHtml(ref.sourceUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(ref.sourceLabel)}&nbsp;↗</a>
+          <a class="inline-link" href="${escapeHtml(ref.evidenceUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(ref.evidenceLabel)}&nbsp;↗</a>
+        </div>
+      </section>
+    `;
+  }
+
   function chronologyRow(item, previous) {
     // Group consecutive years only. Preserve the catalogue order, missing dates
     // and distinct competition / publication dates in the source metadata.
@@ -356,7 +400,7 @@
     const records = (item.recordIds || []).map(findEntry).filter(Boolean);
     const links = records.map((record) => {
       const sameKind = records.filter((r) => r.kind === record.kind).length > 1;
-      const label = sameKind ? record.title : KIND_LABEL[record.kind];
+      const label = record.shortLabel || (sameKind ? record.title : KIND_LABEL[record.kind]);
       return `<a href="#/contents/${encodeURIComponent(record.id)}" aria-label="${escapeHtml(label)} · ${escapeHtml(record.title)}">${escapeHtml(label)}</a>`;
     }).join('');
 
@@ -370,7 +414,7 @@
             ${item.distinction ? `<span class="chronology-badge">${escapeHtml(item.distinction)}</span>` : ''}
             ${item.worksSummary ? `<span class="chronology-works">${escapeHtml(item.worksSummary)}</span>` : ''}
           </a>
-          ${links ? `<div class="chronology-sublinks">${links}</div>` : ''}
+          ${links || item.reference ? `<div class="chronology-sublinks">${links}${item.reference ? `<a href="${detail}" aria-label="${escapeHtml(item.title)} 심사평 서지">심사평 서지</a>` : ''}</div>` : ''}
         </div>
         ${sourceLink(item)}
       </li>
@@ -379,7 +423,7 @@
 
   function sourceLink(item) {
     if (!item.url) return '';
-    const title = escapeHtml(item.title + ' 외부 출처');
+    const title = escapeHtml(item.title + ' · ' + (item.sources?.find((s) => s.url === item.url)?.label || '외부 출처'));
     return `<a class="external-source" href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer" aria-label="${title}" title="${title}">↗</a>`;
   }
 
@@ -419,11 +463,10 @@
     `).join('');
 
     const reviewsHtml = entries.filter((e) => e.kind === 'review').map((rev) => {
-      const clean = stripFootnoteTokens(rev.body).replace(/\s+/g, ' ').trim();
-      const excerpt = clean.length > 130 ? `${clean.slice(0, 130)}…` : clean;
+      const excerpt = previewText(rev, 130);
       return `
         <div class="center-item">
-          <div class="center-item-meta">${escapeHtml(rev.venue)} · ${escapeHtml(rev.year)}</div>
+          <div class="center-item-meta">${recordMeta(rev, [rev.venue, rev.year])}</div>
           <a class="center-item-title" href="#/contents/${encodeURIComponent(rev.id)}">${escapeHtml(rev.title)}</a>
           ${rev.authorOrSpeaker ? `<div class="center-item-meta">${escapeHtml(rev.authorOrSpeaker)}</div>` : ''}
           <blockquote class="center-quote">${escapeHtml(excerpt)}</blockquote>
@@ -483,24 +526,28 @@
     `).join('');
 
     const renderEntry = (entry) => {
-      const extent = { excerpt: '발췌', reprint: '재수록', general: '총평' }[entry.extent];
-      const meta = [entry.venue, entry.year, extent].filter(Boolean).join(' · ');
+      const meta = recordMeta(entry, [entry.venue, entry.year]);
       return `
         <li class="contents-entry">
           <a class="contents-entry-link" href="#/contents/${encodeURIComponent(entry.id)}">
             <span class="contents-entry-title">${escapeHtml(entry.title)}</span>
-            <span class="contents-entry-meta">${escapeHtml(meta)}</span>
+            <span class="contents-entry-meta">${meta}</span>
             ${entry.authorOrSpeaker ? `<span class="contents-entry-byline">${escapeHtml(entry.authorOrSpeaker)}</span>` : ''}
           </a>
         </li>
       `;
     };
 
+    const references = state.data.chronology.filter((item) => item.reference).map((item) => `
+      <p class="contents-ref"><a class="inline-link" href="#/chronology/${encodeURIComponent(item.id)}">${escapeHtml(item.title)} ${escapeHtml(item.reference.title)} · 서지&nbsp;→</a></p>
+    `).join('');
+
     const sections = groups.filter(({ key }) => filter === 'all' || key === filter)
-      .map(({ label, items }) => `
+      .map(({ key, label, items }) => `
         <section aria-label="${label}">
           <h2 class="contents-col-heading">${label} <span>(${items.length})</span></h2>
           <ul class="contents-list">${items.map(renderEntry).join('')}</ul>
+          ${key === 'review' ? references : ''}
         </section>
       `).join('');
     $app.innerHTML = `
@@ -559,11 +606,10 @@
 
     const relatedEntries = (entry.relatedEntryIds || []).map(findEntry).filter(Boolean);
     const relatedHtml = relatedEntries.map((rel) => {
-      const clean = stripFootnoteTokens(rel.body).replace(/\s+/g, ' ').trim();
-      const excerpt = clean.length > 140 ? `${clean.slice(0, 140)}…` : clean;
+      const excerpt = previewText(rel, 140);
       return `
         <div class="related-card">
-          <div class="related-card-kind">${escapeHtml(KIND_LABEL[rel.kind] || rel.kind)} · ${escapeHtml(rel.year)}</div>
+          <div class="related-card-kind">${recordMeta(rel, [KIND_LABEL[rel.kind], rel.year])}</div>
           <a class="related-card-title" href="#/contents/${encodeURIComponent(rel.id)}">${escapeHtml(rel.title)}</a>
           ${rel.authorOrSpeaker ? `<div class="related-card-kind">${escapeHtml(rel.authorOrSpeaker)}</div>` : ''}
           <p class="related-card-excerpt">${escapeHtml(excerpt)}</p>
@@ -575,12 +621,12 @@
       `<li><a class="inline-link" href="${escapeHtml(src.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(src.label || src.url)}&nbsp;↗</a></li>`
     )).join('');
 
-    const citeFormat = entry.citation?.kciFormat || `${entry.authorOrSpeaker || '김원호'}, 「${entry.title}」, 《${entry.venue}》, ${entry.year}.`;
+    const citeFormat = entry.citation?.kciFormat || `${entry.authorOrSpeaker || '김원호'}, 「${entry.title}」, ${entry.venue}, ${entry.year}.`;
     const tab = state.reader.mobileTab;
     const listLink = state.contentsFilter === 'all' ? '#/contents' : '#/contents?type=' + state.contentsFilter;
     const subtitle = entry.subtitle?.replace(entry.venue + ' · ', '');
     const showSubtitle = subtitle && subtitle !== entry.year;
-    const hasNotes = footnotes.length || relatedEntries.length || chron?.editorialNote;
+    const hasNotes = footnotes.length || relatedEntries.length || chron?.editorialNote || chron?.reference;
 
     $app.innerHTML = `
       <div class="reader-mobile-tabs" role="tablist" aria-label="모바일 읽기 패널 전환">
@@ -601,19 +647,30 @@
           </div>
 
           <div class="reader-work-header">
-            <div class="reader-work-kicker">${escapeHtml(KIND_LABEL[entry.kind] || entry.kind)} · ${escapeHtml(entry.venue)} · ${escapeHtml(entry.year)}</div>
+            <div class="reader-work-kicker">${recordMeta(entry, [KIND_LABEL[entry.kind], entry.venue, entry.year])}</div>
             <div class="reader-heading"><h1 class="reader-work-title">${escapeHtml(entry.title)}</h1>${noteRefs}</div>
             ${showSubtitle ? `<p class="reader-work-subtitle">${escapeHtml(subtitle)}</p>` : ''}
             ${entry.authorOrSpeaker ? `<p class="reader-work-subtitle">${escapeHtml(entry.authorOrSpeaker)}</p>` : ''}
           </div>
 
-          <div class="${bodyClasses}" id="reader-body">${renderBodyTokens(entry.body)}</div>
+          <div class="${bodyClasses}" id="reader-body">${readerText(entry)}</div>
+          ${entry.sourceNote ? `
+            <footer class="source-context">
+              <p>${escapeHtml(entry.sourceNote)}</p>
+              ${entry.variant ? `
+                <blockquote>“${escapeHtml(entry.variant.quote)}”</blockquote>
+                <a class="inline-link" href="${escapeHtml(entry.variant.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(entry.variant.label)}&nbsp;↗</a>
+              ` : ''}
+              ${!entry.variant && entry.citation?.sourceUrl ? `<a class="inline-link" href="${escapeHtml(entry.citation.sourceUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(entry.citation.sourceLabel)}&nbsp;↗</a>` : ''}
+            </footer>
+          ` : ''}
         </article>
 
         <aside class="reader-col reader-col-center${tab !== 'notes' ? ' is-mobile-hidden' : ''}" data-panel="notes" id="panel-notes" aria-label="각주 및 연계 기록">
           ${footnotes.length ? `<h2 class="section-heading">각주 · 서지 주기</h2>${footnotesHtml}` : ''}
           ${!hasNotes ? '<p class="muted-note">이 글에 별도 주기나 연계 기록이 없습니다.</p>' : ''}
           ${relatedEntries.length > 0 ? `<h2 class="subsection-heading">연계 기록</h2>${relatedHtml}` : ''}
+          ${referenceInfo(chron)}
           ${chron?.editorialNote ? `
             <h2 class="subsection-heading">편집 주기</h2>
             <p class="muted-note">${escapeHtml(chron.editorialNote)}</p>
@@ -627,11 +684,11 @@
             <p class="profile-roles">${escapeHtml([chron.group === '수상' && chron.distinction ? '' : chron.group, chron.title.includes(chron.year) ? '' : chron.year, chron.distinction].filter(Boolean).join(' · '))}</p>
             ${chron.worksSummary ? `<p class="profile-bio-line">${escapeHtml(chron.worksSummary)}</p>` : ''}
           ` : ''}
-          ${chronSourcesHtml ? `<h3 class="subsection-heading">공식 확인 출처</h3><ul class="profile-contact-list">${chronSourcesHtml}</ul>` : ''}
+          ${chronSourcesHtml ? `<h3 class="subsection-heading">확인 자료</h3><ul class="profile-contact-list">${chronSourcesHtml}</ul>` : ''}
           <div class="colophon-box">
             <h3 class="subsection-heading">학술 인용 규격</h3>
             <p class="colophon-citation" id="cite-text">${escapeHtml(citeFormat)}</p>
-            ${entry.citation?.sourceUrl ? `<p class="muted-note"><a class="inline-link" href="${escapeHtml(entry.citation.sourceUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(entry.citation.sourceLabel || '확인 출처')}&nbsp;↗</a></p>` : ''}
+            ${entry.citation?.sourceUrl ? `<p class="muted-note"><a class="inline-link" href="${escapeHtml(entry.citation.sourceUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(entry.citation.sourceLabel || '확인 출처')}&nbsp;↗</a></p>` : `<p class="muted-note">${escapeHtml(entry.citation?.sourceLabel || '')}</p>`}
             <button type="button" class="cite-btn" data-action="copy-cite">각주 복사</button>
             <p class="copy-feedback" id="cite-copy-feedback" aria-live="polite"></p>
           </div>
@@ -648,7 +705,9 @@
 
     const recordLinks = (item.recordIds || []).map((rid) => {
       const r = findEntry(rid);
-      return r ? `<li><a class="inline-link" href="#/contents/${encodeURIComponent(rid)}">${escapeHtml(KIND_LABEL[r.kind] || r.kind)}: ${escapeHtml(r.title)}&nbsp;→</a></li>` : '';
+      if (!r) return '';
+      const title = r.title.includes(KIND_LABEL[r.kind]) ? r.title : KIND_LABEL[r.kind] + ' · ' + r.title;
+      return `<li><a class="inline-link" href="#/contents/${encodeURIComponent(rid)}">${recordMeta(r, [title])}&nbsp;→</a></li>`;
     }).join('');
 
     const sourcesHtml = (item.sources || []).map((src) => (
@@ -673,12 +732,13 @@
 
         <aside class="reader-col reader-col-center" aria-label="서지 및 편집 주기">
           <h2 class="section-heading">서지 및 편집 주기</h2>
-          ${item.editorialNote ? `<p class="profile-bio-line">${escapeHtml(item.editorialNote)}</p>` : '<p class="muted-note">특이 편집 주기 없음</p>'}
+          ${item.editorialNote ? `<p class="profile-bio-line">${escapeHtml(item.editorialNote)}</p>` : '<p class="muted-note">별도 주기 없음</p>'}
+          ${referenceInfo(item)}
         </aside>
 
-        <aside class="reader-col reader-col-right" aria-label="공식 출처 및 외부 링크">
-          <h2 class="section-heading">공식 출처 · 외부 링크</h2>
-          ${sourcesHtml ? `<ul class="profile-contact-list">${sourcesHtml}</ul>` : (item.url ? `<p class="muted-note"><a class="inline-link" href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer">외부 출처 보기 ↗</a></p>` : '<p class="muted-note">등록된 외부 링크가 없습니다.</p>')}
+        <aside class="reader-col reader-col-right" aria-label="출처 및 외부 링크">
+          <h2 class="section-heading">출처 · 외부 링크</h2>
+          ${sourcesHtml ? `<ul class="profile-contact-list">${sourcesHtml}</ul>` : (item.url ? `<p class="muted-note"><a class="inline-link" href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer">외부 출처 보기 ↗</a></p>` : (item.group === '발표 예정' ? '<p class="muted-note">발표 예정인 호입니다.</p>' : '<p class="muted-note">등록된 외부 링크가 없습니다.</p>'))}
         </aside>
       </div>
     `;
@@ -927,7 +987,7 @@
     }
 
     try {
-      const res = await fetch('data/catalogue.json');
+      const res = await fetch('data/catalogue.json?v=20261226-2');
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       state.data = await res.json();
     } catch (err) {
