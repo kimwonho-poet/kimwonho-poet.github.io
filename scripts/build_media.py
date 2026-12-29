@@ -344,7 +344,7 @@ def build_og_image(landscape: Image.Image, sprites: Image.Image) -> None:
     font_en = find_font(["KoPub Dotum_Pro Medium.otf"], 18)
 
     # Top bar: Two menu items aligned with the cover and chronology
-    for label, x in [("표지", 32), ("소개·연보", 628)]:
+    for label, x in [("표지", 32), ("소개", 628)]:
         draw.text((x, 26), label, font=font_nav, fill=(224, 224, 228))
 
     # Left 50% lockup

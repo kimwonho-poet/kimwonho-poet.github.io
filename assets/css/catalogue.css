@@ -96,7 +96,7 @@ ul { padding: 0; list-style: none; }
 }
 .catalogue-main { min-height: 100vh; min-height: 100svh; }
 
-/* Cover. Keep art, sprite cycles and interaction independent of the crop. */
+/* Cover. Keep art and sprite cycles independent of the crop. */
 body[data-route="cover"] {
   background: #0d0d0f;
   color: #fff;
@@ -138,12 +138,11 @@ body[data-route="cover"] .nav-item:is(.is-active, :hover) { color: #fff; }
 .actor {
   position: absolute;
   display: block;
-  cursor: pointer;
+  pointer-events: none;
   z-index: 2;
   transform: translateX(-50%);
-  -webkit-tap-highlight-color: transparent;
 }
-.actor-about {
+.person {
   left: 63.1%;
   bottom: 25.6%;
   width: min(16cqw, 26cqh);
@@ -163,7 +162,7 @@ body[data-route="cover"] .nav-item:is(.is-active, :hover) { color: #fff; }
 
 /* In the portrait crop, let the rabbits follow the visible slope. */
 @container (aspect-ratio < 7/5) {
-  .actor-about { left: 62%; bottom: 26%; width: min(24cqw, 25cqh); }
+  .person { left: 62%; bottom: 26%; width: min(24cqw, 25cqh); }
   .rabbit { width: min(13cqw, 16cqh); }
   .actor-r1 { left: 9%; bottom: 16%; }
   .actor-r2 { left: 26%; bottom: 20%; }
@@ -172,7 +171,7 @@ body[data-route="cover"] .nav-item:is(.is-active, :hover) { color: #fff; }
   .actor-r5 { left: 90%; bottom: 21%; }
 }
 @container (aspect-ratio < 4/5) {
-  .actor-about { left: 61%; bottom: 30%; width: min(40cqw, 25cqh); }
+  .person { left: 61%; bottom: 30%; width: min(40cqw, 25cqh); }
   .rabbit { width: 17cqw; }
   .actor-r1 { left: 11%; bottom: 18%; }
   .actor-r2 { left: 27%; bottom: 25%; }
@@ -182,7 +181,7 @@ body[data-route="cover"] .nav-item:is(.is-active, :hover) { color: #fff; }
 }
 @container (aspect-ratio >= 2/1) {
   .cover-bg { object-position: center 86%; }
-  .actor-about { bottom: 28%; width: 27cqh; }
+  .person { bottom: 28%; width: 27cqh; }
   .actor-r1 { bottom: 14%; }
   .actor-r2 { bottom: 19%; }
   .actor-r3 { bottom: 14%; }
@@ -269,34 +268,6 @@ body[data-route="cover"] .nav-item:is(.is-active, :hover) { color: #fff; }
   animation-play-state: paused !important;
 }
 
-.cover-scene-shell .actor:hover,
-.cover-scene-shell .actor:focus-visible {
-  z-index: 4;
-}
-
-.cover-scene-shell .actor:is(:hover, :focus-visible) .actor-body {
-  filter: brightness(1.1);
-}
-.actor .tip {
-  position: absolute;
-  bottom: 94%;
-  left: 50%;
-  transform: translateX(-50%);
-  font: 400 13px/1.5 var(--sans);
-  color: #fff;
-  text-shadow: 0 1px 4px #000, 0 1px 7px #000;
-  white-space: nowrap;
-  opacity: 0;
-  transition: opacity .15s ease;
-  pointer-events: none;
-}
-.person .tip { bottom: 85%; }
-.actor-r1 .tip { transform: translateX(max(-50%, 6px - 9vw)); }
-.actor-r5 .tip { transform: translateX(min(-50%, 9vw - 100%)); }
-.actor:focus-visible .tip { opacity: 1; }
-@media (hover: hover) {
-  .actor:hover .tip { opacity: 1; }
-}
 .cover-caption, .scene-toggle {
   position: absolute;
   z-index: 6;
@@ -645,9 +616,6 @@ body[data-route="cover"] .nav-item:is(.is-active, :hover) { color: #fff; }
   :root { --col-pad: 14px; }
   .profile-roles .author-en { font-size: 11px; }
   .reader-toolbar { gap: 8px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .actor .tip { transition: none; }
 }
 
 /* Print long texts and all three reference columns in document order. */

@@ -289,7 +289,7 @@ test('full headless Chrome CDP verification across black animated cover, two nav
     assert.deepEqual(report.badStyles, [], `${label}: non-zero radius/shadow found: ${JSON.stringify(report.badStyles)}`);
     assert.equal(report.hasLightbox, false, `${label}: removed lightbox DOM must not exist`);
 
-    const expectedLabels = ['표지', '소개·연보'];
+    const expectedLabels = ['표지', '소개'];
     assert.deepEqual(
       report.navItems.map((n) => n.text),
       expectedLabels,
@@ -314,7 +314,7 @@ test('full headless Chrome CDP verification across black animated cover, two nav
     if (viewportWidth >= 1400) {
       const [coverNav, aboutNav] = report.navItems;
       assert.ok(coverNav.left >= -1 && coverNav.right <= 721, `${label}: 표지 straddles 50% seam`);
-      assert.ok(aboutNav.left >= 719 && aboutNav.right <= 1441, `${label}: 소개·연보 must stay on the right half`);
+      assert.ok(aboutNav.left >= 719 && aboutNav.right <= 1441, `${label}: 소개 must stay on the right half`);
     }
   };
 
@@ -364,6 +364,8 @@ test('full headless Chrome CDP verification across black animated cover, two nav
           bgSrc: bgImg?.getAttribute('src') || '',
           hasPerson: !!person,
           rabbitCount: rabbits.length,
+          hasHotspots: !!document.querySelector('.cover-field :is(a, button, [tabindex], [role="link"], .tip)'),
+          decorative: [person, ...rabbits].every(el => el.getAttribute('aria-hidden') === 'true' && getComputedStyle(el).pointerEvents === 'none'),
           spriteAnim: spStyle?.animationName || '',
           spritePlayState: spStyle?.animationPlayState || '',
           personAnim: pbStyle?.animationName || '',
@@ -382,6 +384,8 @@ test('full headless Chrome CDP verification across black animated cover, two nav
     assert.ok(coverInfo.shellClasses.includes('scene-ready'), 'Cover scene must be scene-ready');
     assert.ok(coverInfo.shellClasses.includes('is-playing'), 'Cover scene must be is-playing');
     assert.ok(coverInfo.shellClasses.includes('motion-requested'), 'Cover scene must be motion-requested');
+    assert.equal(coverInfo.hasHotspots, false);
+    assert.ok(coverInfo.decorative);
     assert.equal(coverInfo.spriteAnim, 'stride');
     assert.equal(coverInfo.spritePlayState, 'running');
     assert.equal(coverInfo.personAnim, 'jog');
@@ -458,7 +462,9 @@ test('full headless Chrome CDP verification across black animated cover, two nav
     assert.equal(aboutCheck.hasBioCopyBtn, false, 'About page must NOT contain 100자/300자 bio copy buttons');
     assert.equal(aboutCheck.text.includes('현대시 연구'), false, 'About page must NOT mention 현대시 연구');
     assert.equal(aboutCheck.text.includes('서지·도판'), false, 'About page must NOT mention 서지·도판');
-    for (const tok of ['극중가공인물', '윤동주시문학상', '한밤의 벌초', '반장갑', '심사위원 특별 언급', '연희문학창작촌', '작품명 미확인', '시결', '미네르바']) {
+    assert.equal(await cdp.evalExpr("document.querySelector('[data-group=발표] .chronology-works').textContent"), '신작시 발표');
+    assert.doesNotMatch(await cdp.evalExpr("document.querySelector('[data-group=발표]').innerText"), /[「」]/);
+    for (const tok of ['산문 발표', '시 수록', '윤동주시문학상', '한밤의 벌초', '반장갑', '심사위원 특별 언급', '연희문학창작촌', '작품명 미확인', '시결', '미네르바']) {
       assert.ok(aboutCheck.text.includes(tok), `About page missing chronology detail: ${tok}`);
     }
 
@@ -510,12 +516,12 @@ test('full headless Chrome CDP verification across black animated cover, two nav
     assert.equal(printCheck.headerDisplay, 'none');
     assert.equal(printCheck.btnDisplay, 'none');
 
-    // 6. Removed routes gracefully fall back to 소개·연보
+    // 6. Removed routes gracefully fall back to 소개
     for (const removedHash of ['#/research', '#/plates', '#/index']) {
       await waitRouteReady(removedHash);
       await assertRouteInvariants(`fallback-${removedHash}`, 1440);
       const fallbackHeading = await cdp.evalExpr(`document.querySelector('.section-heading')?.textContent || ''`);
-      assert.ok(fallbackHeading.includes('연보'), `${removedHash} should fall back to 소개·연보`);
+      assert.ok(fallbackHeading.includes('연보'), `${removedHash} should fall back to 소개`);
     }
 
     // 7. Tablet 768x1024

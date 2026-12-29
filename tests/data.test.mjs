@@ -65,11 +65,11 @@ test('chronology has 37 items with zero creative workIds/plateIds and preserves 
     assert.equal(Object.hasOwn(item, 'reference'), false);
   }
 
-  // 1. 웹진 시산맥 2026 가을 -> 발표 + 극중가공인물 in bibliographic summary
+  // 1. 웹진 시산맥 2026 가을 -> 발표
   const sisanmaekWeb = chronology.find((c) => c.id === 'activity-8ec97a3b-a130-494b-a876-684860ce9c45');
   assert.ok(sisanmaekWeb, 'Missing 웹진 시산맥 2026 가을 entry');
   assert.equal(sisanmaekWeb.group, '발표');
-  assert.ok((sisanmaekWeb.worksSummary || '').includes('극중가공인물'));
+  assert.equal(sisanmaekWeb.worksSummary, '신작시 발표');
 
   // 2. 문학들 2027 봄 & 시결 2027 겨울 -> 발표 예정
   const munhakdeul = chronology.find((c) => c.id === 'activity-3d2c6f86-23d9-45d8-a5ad-70819a66b1b3');
@@ -79,7 +79,8 @@ test('chronology has 37 items with zero creative workIds/plateIds and preserves 
 
   // 3. 미네르바 2026 겨울 -> 발표
   const minerva = chronology.find((c) => c.id === 'activity-9c1aca17-5a1b-48ef-95e2-df709737252c');
-  assert.ok(minerva && minerva.group === '발표' && (minerva.worksSummary || '').includes('악기'));
+  assert.equal(minerva.group, '발표');
+  assert.equal(minerva.worksSummary, '신작시 발표');
 
   // 4. 윤동주시문학상 dual notation
   const ydj = chronology.find((c) => c.id === 'yoon-dongju-24');
@@ -148,7 +149,7 @@ print(json.dumps(out))
   assert.equal(fs.existsSync(path.join(ROOT, 'assets', 'pdf', '김원호_문학활동자료집_A4.pdf')), false, 'Dossier PDF must be removed');
 });
 
-test('chronology retains publication links, award results and original work titles', () => {
+test('chronology retains source links and distinguishes publication types without listing titles', () => {
   const { chronology } = loadCatalogue();
   for (const c of chronology) {
     const urls = c.sources.map((source) => source.url);
@@ -170,8 +171,14 @@ test('chronology retains publication links, award results and original work titl
   const item = (id) => chronology.find((c) => c.id === id);
   assert.deepEqual(item('activity-1yulrux').recordIds, []);
   assert.equal(item('poetpoonyum-interview'), undefined);
-  assert.match(item('activity-1yulrux').worksSummary, /시 「셋 세면 새 노래」/);
-  assert.equal(item('activity-1cp49vt').worksSummary, '산문 「우리 집 개는 사람을 안 물어요」·「백지 공포증」');
+  const prose = new Set(['activity-1wtchj', 'activity-1rcfs4u', 'activity-1cp49vt']);
+  for (const c of chronology) {
+    if (c.group === '발표 예정') assert.equal(c.worksSummary, '신작시 발표 예정');
+    if (c.group !== '발표') continue;
+    const summary = prose.has(c.id) ? '산문 발표' : c.id === 'activity-1rsubkv' ? '시 수록' : '신작시 발표';
+    assert.equal(c.worksSummary, summary, c.id);
+    assert.doesNotMatch([c.title, c.editorialNote, ...c.sources.map(s => s.label)].join(' '), /[「」]|도형 제목/);
+  }
   assert.match(item('dongdae-2026').url, /idxno=54364/);
   assert.match(item('dongdae-2025').url, /idxno=9614/);
   assert.match(item('jeonju-2022').url, /jeonjubook\/222615557100$/);

@@ -124,7 +124,10 @@ test('private resume still builds as one A4 page outside the published site', (t
     '심사위원 특별 언급',
     '시결',
     '미네르바',
-    '극중가공인물',
+    '웹진 시산맥',
+    '신작시 발표',
+    '산문 발표',
+    '시 수록',
     'kimwonho-poet.github.io',
     'ssonss81@naver.com',
   ]) {
@@ -132,6 +135,7 @@ test('private resume still builds as one A4 page outside the published site', (t
   }
 
   for (const forbidden of [
+    '극중가공인물',
     'Naver Blog',
     '인터뷰',
     '수상소감',

@@ -64,7 +64,7 @@
     if (path.startsWith('/chronology/')) {
       return { name: 'chronology', param: decodeURIComponent(path.slice('/chronology/'.length)) };
     }
-    // Removed legacy routes (#/research, #/plates, #/index) gracefully fall back to 소개·연보
+    // Removed legacy routes (#/research, #/plates, #/index) gracefully fall back to 소개
     if (path === '/research' || path === '/plates' || path === '/index') {
       return { name: 'about', param: null };
     }
@@ -121,7 +121,7 @@
   function updateDocumentTitle(route) {
     const base = state.data?.site?.title || '김원호 — KIM WONHO';
     if (route.name === 'cover') document.title = base;
-    else if (route.name === 'about') document.title = `소개·연보 — ${base}`;
+    else if (route.name === 'about') document.title = `소개 — ${base}`;
     else if (route.name === 'chronology') {
       const item = findChronology(route.param);
       document.title = item ? `${item.title} — ${base}` : `서지 상세 — ${base}`;
@@ -187,7 +187,7 @@
       sync();
     }).catch(() => {
       if (!active) return;
-      // Still reveal sprites so scene remains interactive if decode() rejected in older browsers
+      // Still show the animation if decode() rejects in older browsers.
       ready = true;
       shell.classList.add('scene-ready');
       button.hidden = false;
@@ -208,23 +208,12 @@
     const roles = site.rolesLine || '시 · 산문';
     const authorEn = (site.authorEn || 'KIM WONHO').toUpperCase();
 
-    const actors = [
-      { cls: 'actor actor-about person', href: '#/about', tip: '소개·연보', aria: '소개·연보로 이동' },
-      { cls: 'actor actor-r1 rabbit', href: '#/about', tip: '소개·연보', aria: '소개·연보로 이동' },
-      { cls: 'actor actor-r2 rabbit', href: '#/about', tip: '소개·연보', aria: '연보로 이동' },
-      { cls: 'actor actor-r3 rabbit', href: '#/about/publications', tip: '발표', aria: '발표 연보로 이동' },
-      { cls: 'actor actor-r4 rabbit', href: '#/about/publications', tip: '발표', aria: '발표 연보로 이동' },
-      { cls: 'actor actor-r5 rabbit', href: '#/about/awards', tip: '수상', aria: '수상 및 심사위원 특별 언급으로 이동' }
-    ];
-
-    const actorsHtml = actors.map((a) => `
-      <a class="${a.cls}" href="${a.href}" aria-label="${escapeHtml(a.aria)}">
-        <span class="actor-shadow" aria-hidden="true"></span>
-        <span class="actor-body" aria-hidden="true">
-          <span class="actor-sprite"></span>
-        </span>
-        <span class="tip">${escapeHtml(a.tip)}</span>
-      </a>
+    const actors = ['person', ...[1, 2, 3, 4, 5].map((i) => `rabbit actor-r${i}`)];
+    const actorsHtml = actors.map((classes) => `
+      <span class="actor ${classes}" aria-hidden="true">
+        <span class="actor-shadow"></span>
+        <span class="actor-body"><span class="actor-sprite"></span></span>
+      </span>
     `).join('');
 
     $app.innerHTML = `
@@ -374,7 +363,7 @@
       <div class="reader-layout">
         <section class="reader-col reader-col-left">
           <div class="reader-toolbar">
-            <a class="reader-back-link" href="#/about">← 소개·연보</a>
+            <a class="reader-back-link" href="#/about">← 소개</a>
             <span class="mono-tag">${escapeHtml([item.isHonoraryMention || item.group === '발표 예정' ? '' : item.group, item.group === '발표 예정' ? item.year.replace(' (예정)', '') : item.year || '연도 미표기'].filter(Boolean).join(' · '))}</span>
           </div>
           <h1 class="reader-work-title">${escapeHtml(item.group === '발표 예정' ? item.title.split('》')[0] + '》' : item.title)}</h1>
@@ -487,7 +476,7 @@
     }
 
     try {
-      const res = await fetch('data/catalogue.json?v=20261229-2');
+      const res = await fetch('data/catalogue.json?v=20261229-3');
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       state.data = await res.json();
     } catch (err) {

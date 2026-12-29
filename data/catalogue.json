@@ -1,6 +1,6 @@
 {
   "schemaVersion": "3.1.0",
-  "generatedAt": "2026-12-29T01:45:23Z",
+  "generatedAt": "2026-12-29T01:53:55Z",
   "site": {
     "title": "김원호 — KIM WONHO",
     "author": "김원호",
@@ -69,7 +69,7 @@
       "title": "《미네르바》 2026 겨울",
       "distinction": "",
       "isHonoraryMention": false,
-      "worksSummary": "시 「악기」",
+      "worksSummary": "신작시 발표",
       "workIds": [],
       "recordIds": [],
       "plateIds": [],
@@ -80,7 +80,7 @@
           "url": "https://raw.githubusercontent.com/kimwonho-poet/kimwonho-poet.github.io/94d412a2d16d29cc57e260cb3dc975b962958cea/assets/plates/prints/fig-minerva-cover.webp"
         }
       ],
-      "editorialNote": "통권 104호에 시 「악기」를 발표했습니다.",
+      "editorialNote": "",
       "coverPlateId": ""
     },
     {
@@ -91,18 +91,18 @@
       "title": "《웹진 시산맥》 2026 가을",
       "distinction": "",
       "isHonoraryMention": false,
-      "worksSummary": "시 「극중가공인물」",
+      "worksSummary": "신작시 발표",
       "workIds": [],
       "recordIds": [],
       "plateIds": [],
       "url": "https://m.blog.naver.com/kfbmoon/224455763495",
       "sources": [
         {
-          "label": "시 「극중가공인물」 · 웹진 시산맥 원문",
+          "label": "웹진 시산맥 원문",
           "url": "https://m.blog.naver.com/kfbmoon/224455763495"
         }
       ],
-      "editorialNote": "《웹진 시산맥》 신작시란에 2026년 10월 30일 게재되었습니다.",
+      "editorialNote": "2026년 10월 30일 게재",
       "coverPlateId": ""
     },
     {
@@ -113,7 +113,7 @@
       "title": "《다층》 2025 봄",
       "distinction": "",
       "isHonoraryMention": false,
-      "worksSummary": "시 「추스름」·「롤필름」·「해거름」",
+      "worksSummary": "신작시 발표",
       "workIds": [],
       "recordIds": [],
       "plateIds": [],
@@ -128,7 +128,7 @@
           "url": "https://kimwonho.tistory.com/1"
         }
       ],
-      "editorialNote": "수록 3편(「추스름」·「롤필름」·「해거름」)의 발표 서지를 실물 지면과 대조 확인하였습니다.",
+      "editorialNote": "",
       "coverPlateId": ""
     },
     {
@@ -139,7 +139,7 @@
       "title": "《시와 산문》 2025 봄",
       "distinction": "",
       "isHonoraryMention": false,
-      "worksSummary": "시 「1000명의 책」·「64개의 방」",
+      "worksSummary": "신작시 발표",
       "workIds": [],
       "recordIds": [],
       "plateIds": [],
@@ -154,7 +154,7 @@
           "url": "https://kimwonho.tistory.com/2"
         }
       ],
-      "editorialNote": "「1000명의 책」·「64개의 방」 2편을 발표하였으며, 지면 내 건축 도면이 함께 수록되었습니다.",
+      "editorialNote": "",
       "coverPlateId": ""
     },
     {
@@ -165,7 +165,7 @@
       "title": "《현대시학》 2025 1-2월",
       "distinction": "",
       "isHonoraryMention": false,
-      "worksSummary": "시 「셋 세면 새 노래」",
+      "worksSummary": "신작시 발표",
       "workIds": [],
       "recordIds": [],
       "plateIds": [],
@@ -180,7 +180,7 @@
           "url": "https://kimwonho.tistory.com/5"
         }
       ],
-      "editorialNote": "시 「셋 세면 새 노래」와 정명교의 작품론 「이야기를 둘러싸고 전율하는 소리 이미지들」이 실렸습니다.",
+      "editorialNote": "",
       "coverPlateId": ""
     },
     {
@@ -191,18 +191,18 @@
       "title": "《모닥》",
       "distinction": "",
       "isHonoraryMention": false,
-      "worksSummary": "산문 「무슨, 아지트 같은 걸?」",
+      "worksSummary": "산문 발표",
       "workIds": [],
       "recordIds": [],
       "plateIds": [],
       "url": "https://kimwonho.tistory.com/3",
       "sources": [
         {
-          "label": "산문 「무슨, 아지트 같은 걸?」 · 작가가 공개한 게재 화면",
+          "label": "작가가 공개한 게재 화면",
           "url": "https://kimwonho.tistory.com/3"
         }
       ],
-      "editorialNote": "《모닥》에 발표한 산문입니다. 작가가 보관한 당시의 게재 화면으로 연결합니다.",
+      "editorialNote": "",
       "coverPlateId": ""
     },
     {
@@ -213,7 +213,7 @@
       "title": "《살림문학》",
       "distinction": "",
       "isHonoraryMention": false,
-      "worksSummary": "산문 「자퇴를 돌아보며」·「뒷자리 이야기」·「www.youtube.com/@awouldbepoetsvlog2240」",
+      "worksSummary": "산문 발표",
       "workIds": [],
       "recordIds": [],
       "plateIds": [],
@@ -239,7 +239,7 @@
       "title": "《자음과모음》 2024 겨울",
       "distinction": "",
       "isHonoraryMention": false,
-      "worksSummary": "시 「속 커튼」·「밤의 해파리」",
+      "worksSummary": "신작시 발표",
       "workIds": [],
       "recordIds": [],
       "plateIds": [],
@@ -265,7 +265,7 @@
       "title": "《P.S 시와 징후》 2023 겨울",
       "distinction": "",
       "isHonoraryMention": false,
-      "worksSummary": "시 「기다림」 외 1편(도형 제목)",
+      "worksSummary": "신작시 발표",
       "workIds": [],
       "recordIds": [],
       "plateIds": [],
@@ -280,7 +280,7 @@
           "url": "https://kimwonho.tistory.com/10"
         }
       ],
-      "editorialNote": "두 번째 수록작은 네모가 피라미드 형태로 쌓인 도형 제목입니다.",
+      "editorialNote": "",
       "coverPlateId": ""
     },
     {
@@ -291,7 +291,7 @@
       "title": "《황해문화》 2023 겨울",
       "distinction": "",
       "isHonoraryMention": false,
-      "worksSummary": "시 「밝다」·「바깥에서」·「충혈」",
+      "worksSummary": "신작시 발표",
       "workIds": [],
       "recordIds": [],
       "plateIds": [],
@@ -317,7 +317,7 @@
       "title": "《파란》 2023 가을",
       "distinction": "",
       "isHonoraryMention": false,
-      "worksSummary": "시 「비가 온다는 소문」",
+      "worksSummary": "신작시 발표",
       "workIds": [],
       "recordIds": [],
       "plateIds": [],
@@ -343,7 +343,7 @@
       "title": "《시산맥》 2023 여름",
       "distinction": "",
       "isHonoraryMention": false,
-      "worksSummary": "시 「더 큰 첨벙」",
+      "worksSummary": "신작시 발표",
       "workIds": [],
       "recordIds": [],
       "plateIds": [],
@@ -369,14 +369,14 @@
       "title": "《공정한시인의사회》 2023 4월",
       "distinction": "",
       "isHonoraryMention": false,
-      "worksSummary": "시 「호흡은 작고 둥글지」",
+      "worksSummary": "신작시 발표",
       "workIds": [],
       "recordIds": [],
       "plateIds": [],
       "url": "https://gongsisa.com/board_wdNc92/13840",
       "sources": [
         {
-          "label": "시 「호흡은 작고 둥글지」 · 공정한시인의사회 원문",
+          "label": "공정한시인의사회 원문",
           "url": "https://gongsisa.com/board_wdNc92/13840"
         },
         {
@@ -395,18 +395,18 @@
       "title": "《가글》 2호",
       "distinction": "",
       "isHonoraryMention": false,
-      "worksSummary": "산문 「우리 집 개는 사람을 안 물어요」·「백지 공포증」",
+      "worksSummary": "산문 발표",
       "workIds": [],
       "recordIds": [],
       "plateIds": [],
       "url": "https://kimwonho.tistory.com/18",
       "sources": [
         {
-          "label": "《가글》 2호 「공포」 · 수록 지면",
+          "label": "《가글》 2호 · 수록 지면",
           "url": "https://kimwonho.tistory.com/18"
         }
       ],
-      "editorialNote": "도서출판 자유비행의 《가글》 2호에 산문 두 편을 발표했습니다.",
+      "editorialNote": "",
       "coverPlateId": ""
     },
     {
@@ -417,7 +417,7 @@
       "title": "《무트로》 VOL.3",
       "distinction": "",
       "isHonoraryMention": false,
-      "worksSummary": "시 「■」",
+      "worksSummary": "신작시 발표",
       "workIds": [],
       "recordIds": [],
       "plateIds": [],
@@ -428,7 +428,7 @@
           "url": "https://kimwonho.tistory.com/19"
         }
       ],
-      "editorialNote": "원지면 표기 채워진 네모 도형 제목을 표준 텍스트 기호 「■」로 대응하여 표기합니다.",
+      "editorialNote": "",
       "coverPlateId": ""
     },
     {
@@ -439,14 +439,14 @@
       "title": "《주머니시》 5th",
       "distinction": "",
       "isHonoraryMention": false,
-      "worksSummary": "『휘어진 숲길을 오래도록 걸었다』 수록 시 「부러진 날개」",
+      "worksSummary": "시 수록",
       "workIds": [],
       "recordIds": [],
       "plateIds": [],
       "url": "https://www.yes24.com/product/goods/120259696",
       "sources": [
         {
-          "label": "『휘어진 숲길을 오래도록 걸었다』 · 「부러진 날개」 수록 목차",
+          "label": "『휘어진 숲길을 오래도록 걸었다』 · 목차",
           "url": "https://www.yes24.com/product/goods/120259696"
         },
         {
@@ -458,7 +458,7 @@
           "url": "https://kimwonho.tistory.com/20"
         }
       ],
-      "editorialNote": "주머니시 시거랫 24 『휘어진 숲길을 오래도록 걸었다』(2023년 7월 13일)에 수록되었습니다.",
+      "editorialNote": "『휘어진 숲길을 오래도록 걸었다』(2023년 7월 13일)",
       "coverPlateId": ""
     },
     {
@@ -469,14 +469,14 @@
       "title": "《같이 가는 기분》 2022 봄",
       "distinction": "",
       "isHonoraryMention": false,
-      "worksSummary": "시 「0세에 즐기는 클래식」",
+      "worksSummary": "신작시 발표",
       "workIds": [],
       "recordIds": [],
       "plateIds": [],
       "url": "https://m.blog.naver.com/webzineseein/222645750182",
       "sources": [
         {
-          "label": "시 「0세에 즐기는 클래식」 · 《같이 가는 기분》 원문",
+          "label": "《같이 가는 기분》 원문",
           "url": "https://m.blog.naver.com/webzineseein/222645750182"
         },
         {
