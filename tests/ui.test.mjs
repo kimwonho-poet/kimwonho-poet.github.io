@@ -212,7 +212,7 @@ async function launchChromeCdp() {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-test('full headless Chrome CDP verification across black animated cover, 3-item nav, about, reviews/speeches/interviews, reader, print, tablet, and mobile', async () => {
+test('full headless Chrome CDP verification across black animated cover, 3-item nav, about, reviews, reader, print, tablet, and mobile', async () => {
   assert.ok(fs.existsSync(CHROME_PATH), 'Google Chrome binary must exist');
   const { server, baseUrl, failedRequests } = await startStaticServer();
   const cdp = await launchChromeCdp();
@@ -289,7 +289,7 @@ test('full headless Chrome CDP verification across black animated cover, 3-item 
     assert.deepEqual(report.badStyles, [], `${label}: non-zero radius/shadow found: ${JSON.stringify(report.badStyles)}`);
     assert.equal(report.hasLightbox, false, `${label}: removed lightbox DOM must not exist`);
 
-    const expectedLabels = ['표지', '소개·연보', '심사평·소감·인터뷰'];
+    const expectedLabels = ['표지', '소개·연보', '심사평'];
     assert.deepEqual(
       report.navItems.map((n) => n.text),
       expectedLabels,
@@ -315,7 +315,7 @@ test('full headless Chrome CDP verification across black animated cover, 3-item 
       const [coverNav, aboutNav, contentsNav] = report.navItems;
       assert.ok(coverNav.left >= -1 && coverNav.right <= 721, `${label}: 표지 straddles 50% seam`);
       assert.ok(aboutNav.left >= 719 && aboutNav.right <= 1081, `${label}: 소개·연보 straddles 50%/75% seam`);
-      assert.ok(contentsNav.left >= 1079 && contentsNav.right <= 1441, `${label}: 심사평·소감·인터뷰 straddles 75% seam`);
+      assert.ok(contentsNav.left >= 1079 && contentsNav.right <= 1441, `${label}: 심사평 straddles 75% seam`);
     }
   };
 
@@ -338,7 +338,9 @@ test('full headless Chrome CDP verification across black animated cover, 3-item 
     assert.ok(jsonLdStr.includes('김원호') && jsonLdStr.includes('Kim Wonho'));
     assert.equal(jsonLdStr.includes('현대시 연구'), false, 'JSON-LD must not contain 현대시 연구');
     const collectionPart = jsonLd['@graph'].find((g) => g['@type'] === 'CollectionPage');
-    assert.equal(collectionPart.hasPart.length, 21, 'JSON-LD hasPart must list only the 21 records');
+    assert.equal(collectionPart.hasPart.length, 9, 'JSON-LD hasPart must list nine reviews');
+    assert.ok(collectionPart.hasPart.every(r => r.genre === 'review'));
+    assert.doesNotMatch(jsonLdStr, /Naver Blog|blog\.naver\.com\/ssonss81|소감|인터뷰/);
 
     // Cover checks: black meadow + running person & 5 hopping rabbits animation
     await assertRouteInvariants('desktop-cover', 1440);
@@ -450,8 +452,10 @@ test('full headless Chrome CDP verification across black animated cover, 3-item 
     assert.equal(aboutCheck.rightBg, 'rgb(212, 212, 212)');
     assert.ok(aboutCheck.scrollYAfter > 0);
     assert.ok(aboutCheck.pointInHeader);
-    assert.equal(aboutCheck.chronCount, 38, `Expected 38 chronology items on #/about, got ${aboutCheck.chronCount}`);
-    assert.equal(aboutCheck.hasResumeLink, true, 'About page must link 1-page A4 Resume PDF');
+    assert.equal(aboutCheck.chronCount, 37, `Expected 37 chronology items on #/about, got ${aboutCheck.chronCount}`);
+    assert.equal(aboutCheck.hasResumeLink, false);
+    assert.equal(await cdp.evalExpr("document.querySelector('.profile .profile-bio-line').textContent"), '1997년 경상남도 창원에서 태어나 진주에서 자랐다. 동국대학교 국어국문학과 현대문학 전공 석사 과정에 재학 중이다.');
+    assert.doesNotMatch(aboutCheck.text, /편집 및 서지 주기|이력서 PDF|Naver Blog|소감|인터뷰/);
     assert.equal(aboutCheck.hasDossierLink, false, 'About page must NOT link removed Dossier PDF');
     assert.equal(aboutCheck.hasBioCopyBtn, false, 'About page must NOT contain 100자/300자 bio copy buttons');
     assert.equal(aboutCheck.text.includes('현대시 연구'), false, 'About page must NOT mention 현대시 연구');
@@ -477,41 +481,26 @@ test('full headless Chrome CDP verification across black animated cover, 3-item 
     assert.equal(coverReenter.playing, true, 'Cover must re-mount is-playing after SPA navigation');
     assert.equal(coverReenter.playState, 'running', 'Cover animation must be running after SPA re-entry');
 
-    // 3. Reviews / Speeches / Interviews (#/contents)
+    // 3. Reviews (#/contents)
     await waitRouteReady('#/contents');
     await assertRouteInvariants('desktop-contents', 1440);
     const contentsCheck = await cdp.evalExpr(`
       (() => {
         const title = document.querySelector('.contents-title')?.textContent?.trim() || '';
-        const colHeadings = [...document.querySelectorAll('.contents-col-heading')].map(h => h.textContent.trim());
-        const totalEntries = document.querySelectorAll('.contents-entry').length;
-        const clickFilter = (f) => {
-          document.querySelector(\`[data-action="filter-contents"][data-filter="\${f}"]\`)?.click();
-          return document.querySelectorAll('.contents-entry').length;
-        };
-        const reviewCount = clickFilter('review');
-        const speechCount = clickFilter('speech');
-        const interviewCount = clickFilter('interview');
-        const allCount = clickFilter('all');
         return {
           title,
-          colHeadings,
-          totalEntries,
-          reviewCount,
-          speechCount,
-          interviewCount,
-          allCount,
+          total: document.querySelectorAll('.contents-entry').length,
+          bylines: document.querySelectorAll('.contents-entry-byline').length,
+          filters: document.querySelectorAll('.filter-btn').length,
           text: document.body.innerText,
         };
       })()
     `);
-    assert.equal(contentsCheck.title, '심사평·소감·인터뷰 (21)');
-    assert.deepEqual(contentsCheck.colHeadings, ['심사평 (9)', '수상소감 (7)', '인터뷰 (5)']);
-    assert.equal(contentsCheck.totalEntries, 21);
-    assert.equal(contentsCheck.reviewCount, 9);
-    assert.equal(contentsCheck.speechCount, 7);
-    assert.equal(contentsCheck.interviewCount, 5);
-    assert.equal(contentsCheck.allCount, 21);
+    assert.equal(contentsCheck.title, '심사평 (9)');
+    assert.equal(contentsCheck.total, 9);
+    assert.equal(contentsCheck.bylines, 9);
+    assert.equal(contentsCheck.filters, 0);
+    assert.doesNotMatch(contentsCheck.text, /인터뷰|소감/);
     assert.equal(contentsCheck.text.includes('현대시 연구'), false);
     assert.equal(contentsCheck.text.includes('산문 · 희곡'), false);
 
@@ -520,12 +509,14 @@ test('full headless Chrome CDP verification across black animated cover, 3-item 
     await waitRouteReady('#/contents/rec-jeonju-review');
     assert.ok(await cdp.evalExpr("document.querySelector('.reader-work-kicker')?.innerText.includes('발췌')"));
     assert.ok(await cdp.evalExpr("document.querySelector('.source-context a')?.href.endsWith('222615557100')"));
-    await waitRouteReady('#/contents/rec-uihyeol-written');
-    assert.ok(await cdp.evalExpr("document.querySelector('.reader-work-kicker')?.innerText.includes('서면 원고')"));
-    assert.ok(await cdp.evalExpr("document.querySelector('.colophon-box')?.innerText.includes('작가 보관')"));
+    for (const withdrawn of ['rec-uihyeol-written', 'rec-garam-speech', 'rec-gagul-interview']) {
+      await waitRouteReady('#/contents/' + withdrawn);
+      assert.equal(await cdp.evalExpr('location.hash'), '#/contents');
+      assert.equal(await cdp.evalExpr("document.querySelectorAll('.contents-entry').length"), 9);
+    }
 
-    // 4. 3-Column Reading View (#/contents/rec-gagul-interview — has footnote [1])
-    await waitRouteReady('#/contents/rec-gagul-interview');
+    // 4. A review with an editorial footnote
+    await waitRouteReady('#/contents/rec-pearl-review');
     await assertRouteInvariants('desktop-reading-view', 1440);
 
     const readerCheck = await cdp.evalExpr(`
@@ -536,7 +527,7 @@ test('full headless Chrome CDP verification across black animated cover, 3-item 
         return { backText, hasFig, hasBody };
       })()
     `);
-    assert.equal(readerCheck.backText, '← 심사평·소감·인터뷰');
+    assert.equal(readerCheck.backText, '← 심사평');
     assert.equal(readerCheck.hasFig, false, 'Reading view must not contain Fig. plates');
     assert.equal(readerCheck.hasBody, true);
 
@@ -586,7 +577,8 @@ test('full headless Chrome CDP verification across black animated cover, 3-item 
         return { fnHighlighted, copied: window.__copiedTexts };
       })()
     `);
-    assert.ok(citeAndFn.copied.length >= 1 && citeAndFn.copied[0].includes('김원호'));
+    assert.equal(citeAndFn.fnHighlighted, true);
+    assert.ok(citeAndFn.copied.length >= 1 && citeAndFn.copied[0].includes('펄벅 문학상 심사를 마치고'));
 
     // 5. @media print check
     await cdp.send('Emulation.setEmulatedMedia', { media: 'print' });

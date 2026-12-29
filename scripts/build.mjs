@@ -15,8 +15,7 @@ const REQUIRED_ASSETS = [
   'assets/profile-bw.webp',
   'assets/apple-touch-icon.png',
   'assets/home-motion/landscape-black.webp',
-  'assets/home-motion/sprites-black.webp',
-  'assets/pdf/김원호_문학활동이력서_A4.pdf'
+  'assets/home-motion/sprites-black.webp'
 ];
 
 function buildJsonLd(catalogue) {
@@ -34,7 +33,7 @@ function buildJsonLd(catalogue) {
     email: profile.email ? `mailto:${profile.email}` : 'mailto:ssonss81@naver.com',
     affiliation: {
       '@type': 'CollegeOrUniversity',
-      name: profile.affiliation || '동국대학교 국어국문학과(현대문학 전공) 석사 과정'
+      name: '동국대학교'
     },
     url: baseUrl,
     image: `${baseUrl}${profile.photo || 'assets/profile-bw.webp'}`,
@@ -116,12 +115,15 @@ function main() {
   const catalogue = JSON.parse(fs.readFileSync(cataloguePath, 'utf8'));
 
   const indexPath = path.join(SITE_ROOT, 'index.html');
+  if (catalogue.entries.some(entry => entry.kind !== 'review')) {
+    throw new Error('Only reviews may be published.');
+  }
   const jsonLd = buildJsonLd(catalogue);
   injectJsonLd(indexPath, jsonLd);
 
   console.log(
     `Build verified: ${catalogue.chronology?.length || 0} chronology, ` +
-    `${catalogue.entries?.length || 0} records (reviews/speeches/interviews), JSON-LD refreshed.`
+    `${catalogue.entries?.length || 0} reviews, JSON-LD refreshed.`
   );
 }
 

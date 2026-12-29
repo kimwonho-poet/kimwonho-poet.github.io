@@ -3,7 +3,7 @@
 Deterministic A4 Portrait B&W 1-Page Resume PDF builder for 김원호 (kimwonho-poet.github.io).
 
 Output:
-  - assets/pdf/김원호_문학활동이력서_A4.pdf  (strictly 1 page A4 portrait)
+  - tmp/pdf/김원호_문학활동이력서_A4.pdf  (strictly 1 page A4 portrait)
 
 Engine:
   - Google Chrome headless (--headless=new --disable-gpu --no-pdf-header-footer --print-to-pdf)
@@ -29,7 +29,7 @@ from PIL import Image
 SITE_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_CATALOGUE = SITE_ROOT / "data" / "catalogue.json"
 DEFAULT_CSS = SITE_ROOT / "styles" / "pdf_bw.css"
-DEFAULT_PDF_DIR = SITE_ROOT / "assets" / "pdf"
+DEFAULT_PDF_DIR = SITE_ROOT / "tmp" / "pdf"
 RESUME_FILENAME = "김원호_문학활동이력서_A4.pdf"
 
 CHROME_BIN = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
@@ -277,7 +277,7 @@ def build_resume_html(catalogue: dict, css_text: str, img_uris: dict[str, str]) 
     <strong>서지 표기 원칙</strong> —
     (1) 《윤동주시문학상》은 공식 결과 공지·첨부 PDF 표기 「반장갑 외」와 역대수상자 페이지 표기 「한밤의 벌초」를 모두 병기하며 둘을 개작 관계로 추정하지 않습니다.
     (2) 제31회·제32회 《동대문학상》은 정식 수상 등급과 구분되는 '심사위원 특별 언급'으로 명기합니다.
-    (3) 연보 상세 및 심사평·수상소감·인터뷰 기록은 <strong>{html.escape(site['canonicalUrl'])}</strong> 에서 열람할 수 있습니다.
+    (3) 연보 상세 및 심사평은 <strong>{html.escape(site['canonicalUrl'])}</strong> 에서 열람할 수 있습니다.
   </footer>
 </body>
 </html>

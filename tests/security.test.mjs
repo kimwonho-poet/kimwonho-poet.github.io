@@ -192,26 +192,11 @@ test('catalogue.json has no creative works, external image URLs, or data:image U
   }
 });
 
-test('zero PII or removed content leaked in 1-page resume PDF (and dossier PDF is absent)', () => {
-  const pdfDir = path.join(ROOT, 'assets', 'pdf');
-  const resumePdf = path.join(pdfDir, '김원호_문학활동이력서_A4.pdf');
-  const dossierPdf = path.join(pdfDir, '김원호_문학활동자료집_A4.pdf');
-
-  assert.ok(fs.existsSync(resumePdf), 'Resume PDF must exist');
-  assert.equal(fs.existsSync(dossierPdf), false, 'Dossier PDF must not exist');
-
-  const pyScript = `
-import json, sys, fitz
-doc = fitz.open(sys.argv[1])
-print(json.dumps("\\n".join(page.get_text("text") for page in doc), ensure_ascii=False))
-`;
-  const stdout = execFileSync('python3', ['-c', pyScript, resumePdf], {
-    encoding: 'utf8',
-    maxBuffer: 10 * 1024 * 1024,
-  });
-  const text = JSON.parse(stdout);
-  assert.ok(text.trim().length > 50, 'Resume PDF extracted text is unexpectedly empty');
-  assertCleanText(`PDF:${path.basename(resumePdf)}`, text);
+test('no downloadable resume or dossier PDF is shipped with the site', () => {
+  const pdfs = walkFiles(path.join(ROOT, 'assets'), f => /\.pdf$/i.test(f));
+  assert.deepEqual(pdfs, []);
+  const raw = fs.readFileSync(path.join(ROOT, 'data', 'catalogue.json'), 'utf8');
+  assert.doesNotMatch(raw, /pdfResume|pdfDossier|assets\/pdf\//);
 });
 
 test('all cover motion, portrait, favicon, and OG images contain zero EXIF, XMP, or IPTC metadata', () => {

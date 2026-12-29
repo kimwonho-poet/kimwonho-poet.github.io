@@ -65,25 +65,23 @@ test('catalogue.json schema excludes research, plates, index, bio snippets, and 
   assert.equal(data.site.canonicalUrl, 'https://kimwonho-poet.github.io/');
 
   assert.equal(data.profile.email, 'ssonss81@naver.com');
-  assert.ok(
-    data.profile.affiliation.includes('동국대학교 국어국문학과(현대문학 전공) 석사 과정'),
-    'profile.affiliation must match exact graduate program'
-  );
-  for (const removedProfileKey of ['bio100', 'bio300', 'pdfDossier']) {
+  assert.equal(data.profile.birthOrigin, '1997년 경상남도 창원에서 태어나 진주에서 자랐다.');
+  assert.equal(data.profile.affiliation, '동국대학교 국어국문학과 현대문학 전공 석사 과정에 재학 중이다.');
+  assert.deepEqual(data.profile.links.map(link => link.label), ['Instagram', 'YouTube']);
+  assert.doesNotMatch(JSON.stringify(data), /Naver Blog|blog\.naver\.com\/ssonss81|소감|인터뷰/);
+  for (const removedProfileKey of ['bio100', 'bio300', 'pdfDossier', 'pdfResume']) {
     assert.equal(Object.hasOwn(data.profile, removedProfileKey), false, `Removed profile key must not exist: ${removedProfileKey}`);
   }
-  assert.equal(data.profile.pdfResume, 'assets/pdf/김원호_문학활동이력서_A4.pdf');
-  assert.ok(fs.existsSync(path.join(ROOT, data.profile.pdfResume)), 'Resume PDF must exist on disk');
   assert.ok(fs.existsSync(path.join(ROOT, data.profile.photo)), 'profile.photo must exist on disk');
   assert.ok(fs.existsSync(path.join(ROOT, data.site.ogImage)), 'site.ogImage must exist on disk');
 });
 
-test('chronology has 38 items with zero creative workIds/plateIds and preserves all editorial invariants', () => {
+test('chronology has 37 items with zero creative workIds/plateIds and preserves all editorial invariants', () => {
   const data = loadCatalogue();
   const { chronology, entries } = data;
   const entryMap = new Map(entries.map((e) => [e.id, e]));
 
-  assert.equal(chronology.length, 38, `Expected 38 chronology items, got ${chronology.length}`);
+  assert.equal(chronology.length, 37, `Expected 37 chronology items, got ${chronology.length}`);
 
   const seenIds = new Set();
   const validGroups = new Set(['발표 예정', '발표', '수상', '기타']);
@@ -151,21 +149,21 @@ test('chronology has 38 items with zero creative workIds/plateIds and preserves 
   assert.equal(`${yeonhui.title} ${yeonhui.year} ${yeonhui.editorialNote || ''}`.includes('입주 완료'), false);
 });
 
-test('entries contain 21 records (9 reviews, 7 speeches, 5 interview texts) and ZERO creative works', () => {
+test('only the nine reviews remain and their sources are preserved', () => {
   const data = loadCatalogue();
   const legacyRecords = loadLegacyRecordsFromGit();
   assert.equal(legacyRecords.length, 14, 'Expected 14 legacy records in backup git commit');
 
-  assert.equal(data.entries.length, 21, `Expected strictly 21 records, got ${data.entries.length}`);
+  assert.equal(data.entries.length, 9, `Expected strictly 9 reviews, got ${data.entries.length}`);
 
   const countByKind = data.entries.reduce((acc, e) => {
     acc[e.kind] = (acc[e.kind] || 0) + 1;
     return acc;
   }, {});
-  assert.deepEqual(countByKind, { review: 9, speech: 7, interview: 5 });
+  assert.deepEqual(countByKind, { review: 9 });
 
   const stripFnMarkers = (s) => s.replace(/\{\{fn:\d+\}\}/g, '').replace(/\r\n/g, '\n').trim();
-  for (const legacy of legacyRecords) {
+  for (const legacy of legacyRecords.filter(e => e.kind === 'review')) {
     const match = data.entries.find(
       (e) => e.chronologyId === legacy.chronologyId && e.kind === legacy.kind && e.title === legacy.title
     );
@@ -184,7 +182,7 @@ test('entries contain 21 records (9 reviews, 7 speeches, 5 interview texts) and 
 
   for (const entry of data.entries) {
     assert.equal(entry.tocGroup, 'record');
-    assert.ok(['review', 'speech', 'interview'].includes(entry.kind), `Creative work kind forbidden: ${entry.kind}`);
+    assert.equal(entry.kind, 'review', `Creative work kind forbidden: ${entry.kind}`);
     assert.ok(validExtents.has(entry.extent));
     assert.ok(entry.title && entry.title.trim().length > 0);
     assert.ok(entry.body && entry.body.trim().length > 0);
@@ -264,7 +262,9 @@ test('every citation and external link belongs to its own chronology item', () =
   }
   const item = (id) => chronology.find((c) => c.id === id);
   assert.deepEqual(item('activity-1yulrux').recordIds, []);
-  assert.deepEqual(item('poetpoonyum-interview').recordIds, ['rec-poetpoonyum-interview']);
+  assert.equal(item('poetpoonyum-interview'), undefined);
+  assert.match(item('activity-1yulrux').worksSummary, /시 「셋 세면 새 노래」/);
+  assert.equal(item('activity-1cp49vt').worksSummary, '산문 「우리 집 개는 사람을 안 물어요」·「백지 공포증」');
   assert.match(item('dongdae-2026').url, /idxno=54364/);
   assert.match(item('dongdae-2025').url, /idxno=9614/);
   assert.match(item('jeonju-2022').url, /jeonjubook\/222615557100$/);
@@ -273,31 +273,18 @@ test('every citation and external link belongs to its own chronology item', () =
   assert.ok(!entries.some((e) => e.chronologyId === 'gyeongnam-2022' && e.kind === 'review'));
 });
 
-test('archival transcripts, extracts and manuscript variants retain their distinct sources', () => {
+test('review transcripts and excerpts retain their distinct sources', () => {
   const { entries } = loadCatalogue();
   const byId = (slug) => entries.find((e) => e.id === 'rec-' + slug);
-  for (const slug of ['uijeongbu-review', 'jeonju-review', 'keimyung-ceremony']) {
+  for (const slug of ['uijeongbu-review', 'jeonju-review']) {
     const e = byId(slug);
     assert.equal(e.extent, 'excerpt');
     assert.ok(e.sourceNote && e.citation.sourceUrl);
     assert.equal(e.provenance, 'public-excerpt');
   }
-  const manuscripts = ['jeonju-interview', 'uihyeol-speech', 'uihyeol-written'].map(byId);
-  assert.equal(manuscripts[0].questionLines.length, 5);
-  assert.equal(manuscripts[0].body.match(/^\d+\. /gm).length, 10);
-  assert.equal(manuscripts[0].extent, 'excerpt');
-  assert.equal(manuscripts[2].questionLines.length, 12);
-  for (const e of entries) {
-    for (const i of e.questionLines || []) assert.ok(e.body.split('\n')[i]?.trim());
-    if (e.variant) assert.ok(e.variant.quote && e.variant.url && e.variant.label);
-  }
-  assert.ok(manuscripts[0].body.includes(manuscripts[0].title));
-  assert.ok(!manuscripts[2].body.includes(manuscripts[1].body));
-  assert.ok(manuscripts[2].body.startsWith('2. '));
-  for (const e of manuscripts) {
-    assert.equal(e.provenance, 'author-manuscript');
-    assert.match(e.versionLabel, /원고|서면 문답/);
-    assert.ok(e.sourceNote);
+  for (const entry of entries) {
+    assert.ok(entry.citation.sourceUrl);
+    assert.notEqual(entry.provenance, 'author-manuscript');
   }
   // Includes the 2026 Dongdae review added after the v1 snapshot.
   const dongdae = byId('dongdae-2026-poetry-review');

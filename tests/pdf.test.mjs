@@ -2,13 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import os from 'node:os';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 
-const RESUME_PDF = path.join(ROOT, 'assets', 'pdf', '김원호_문학활동이력서_A4.pdf');
+const RESUME_NAME = '김원호_문학활동이력서_A4.pdf';
 const DOSSIER_PDF = path.join(ROOT, 'assets', 'pdf', '김원호_문학활동자료집_A4.pdf');
 const PDF_CSS = path.join(ROOT, 'styles', 'pdf_bw.css');
 
@@ -80,7 +81,12 @@ print(json.dumps({
   return JSON.parse(stdout);
 }
 
-test('resume PDF is strictly 1 A4 portrait page with pure black KoPub typography and zero bio/research/dossier text', () => {
+test('private resume still builds as one A4 page outside the published site', (t) => {
+  assert.equal(fs.existsSync(path.join(ROOT, 'assets', 'pdf', RESUME_NAME)), false);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'portfolio-print-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  execFileSync('python3', [path.join(ROOT, 'scripts', 'build_pdfs.py'), '--out-dir', dir]);
+  const RESUME_PDF = path.join(dir, RESUME_NAME);
   assert.ok(fs.existsSync(RESUME_PDF), 'Resume PDF must exist');
   assert.equal(fs.existsSync(DOSSIER_PDF), false, 'Dossier PDF must be removed');
 
@@ -126,6 +132,9 @@ test('resume PDF is strictly 1 A4 portrait page with pure black KoPub typography
   }
 
   for (const forbidden of [
+    'Naver Blog',
+    '인터뷰',
+    '수상소감',
     '약력 및 연구 분야',
     '현대시 연구',
     '연구 축',
