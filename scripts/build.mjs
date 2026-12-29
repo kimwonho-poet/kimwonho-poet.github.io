@@ -22,7 +22,6 @@ function buildJsonLd(catalogue) {
   const site = catalogue.site || {};
   const profile = catalogue.profile || {};
   const baseUrl = (site.canonicalUrl || 'https://kimwonho-poet.github.io/').replace(/\/?$/, '/');
-  const entries = Array.isArray(catalogue.entries) ? catalogue.entries : [];
 
   const person = {
     '@type': 'Person',
@@ -40,30 +39,6 @@ function buildJsonLd(catalogue) {
     sameAs: (profile.links || []).map((l) => l.url).filter(Boolean)
   };
 
-  const credit = (entry) => {
-    if (entry.kind !== 'review' || !entry.authorOrSpeaker) return { '@id': `${baseUrl}#person` };
-    const name = entry.authorOrSpeaker;
-    if (name === '물결서사' || name === '심사위원회') return { '@type': 'Organization', name };
-    const people = name.split(/[,·]\s*/).map((part) => ({
-      '@type': 'Person', name: part.replace(/\((?:위원장|본심|예심)\)$/, '')
-    }));
-    return people.length === 1 ? people[0] : people;
-  };
-
-  const hasPart = entries.map((entry) => ({
-    '@type': 'CreativeWork',
-    '@id': `${baseUrl}#/contents/${encodeURIComponent(entry.id)}`,
-    name: entry.title,
-    genre: entry.kind,
-    ...(entry.provenance === 'author-manuscript'
-      ? { dateCreated: entry.year }
-      : { datePublished: entry.datePublished || entry.year.match(/\d{4}/g)?.at(-1) }),
-    ...(entry.citation?.sourceUrl ? { citation: entry.citation.sourceUrl } : {}),
-    isPartOf: { '@type': 'CreativeWork', name: entry.venue },
-    author: credit(entry),
-    url: `${baseUrl}#/contents/${encodeURIComponent(entry.id)}`
-  }));
-
   const collection = {
     '@type': 'CollectionPage',
     '@id': `${baseUrl}#catalogue`,
@@ -71,8 +46,7 @@ function buildJsonLd(catalogue) {
     url: baseUrl,
     inLanguage: 'ko',
     about: { '@id': `${baseUrl}#person` },
-    author: { '@id': `${baseUrl}#person` },
-    hasPart
+    author: { '@id': `${baseUrl}#person` }
   };
 
   return {
@@ -115,16 +89,13 @@ function main() {
   const catalogue = JSON.parse(fs.readFileSync(cataloguePath, 'utf8'));
 
   const indexPath = path.join(SITE_ROOT, 'index.html');
-  if (catalogue.entries.some(entry => entry.kind !== 'review')) {
-    throw new Error('Only reviews may be published.');
+  if (catalogue.entries.length || catalogue.chronology.some(c => c.recordIds.length || c.reference)) {
+    throw new Error('Only the profile and chronology belong in the public catalogue.');
   }
   const jsonLd = buildJsonLd(catalogue);
   injectJsonLd(indexPath, jsonLd);
 
-  console.log(
-    `Build verified: ${catalogue.chronology?.length || 0} chronology, ` +
-    `${catalogue.entries?.length || 0} reviews, JSON-LD refreshed.`
-  );
+  console.log(`Build verified: ${catalogue.chronology.length} chronology items, JSON-LD refreshed.`);
 }
 
 main();

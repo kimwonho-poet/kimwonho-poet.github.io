@@ -3,14 +3,6 @@
 
   const CHRONOLOGY_GROUPS = ['발표 예정', '발표', '수상', '기타'];
 
-  const KIND_LABEL = { review: '심사평' };
-
-  const FOOTNOTE_KIND_LABEL = {
-    biblio: '서지',
-    review: '심사평',
-    editorial: '편집 주기'
-  };
-
   const COVER_ASSETS = [
     'assets/home-motion/landscape-black.webp',
     'assets/home-motion/sprites-black.webp'
@@ -20,15 +12,7 @@
     data: null,
     error: null,
     route: { name: 'cover', param: null },
-    reader: {
-      font: 'serif',
-      direction: 'horizontal',
-      linelock: false,
-      mobileTab: 'body',
-      scroll: {}
-    },
     coverPaused: false,
-    lastReference: null,
     listPosition: null,
     coverCleanup: null
   };
@@ -48,10 +32,6 @@
       .replace(/'/g, '&#39;');
   }
 
-  function stripFootnoteTokens(text) {
-    return String(text ?? '').replace(/\{\{fn:\d+\}\}/g, '');
-  }
-
   function announce(message) {
     if ($srStatus) {
       $srStatus.textContent = message;
@@ -66,64 +46,6 @@
     }
   }
 
-  async function copyToClipboard(text) {
-    const value = String(text ?? '');
-    if (!value) return false;
-    try {
-      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-        await navigator.clipboard.writeText(value);
-        return true;
-      }
-    } catch {
-      // Fallback below
-    }
-    try {
-      const ta = document.createElement('textarea');
-      ta.value = value;
-      ta.setAttribute('readonly', '');
-      ta.style.position = 'fixed';
-      ta.style.left = '-9999px';
-      document.body.appendChild(ta);
-      ta.select();
-      const ok = document.execCommand('copy');
-      document.body.removeChild(ta);
-      return ok;
-    } catch {
-      return false;
-    }
-  }
-
-  function renderBodyTokens(body) {
-    const raw = String(body ?? '');
-    const re = /\{\{fn:(\d+)\}\}/g;
-    let out = '';
-    let last = 0;
-    let match;
-    while ((match = re.exec(raw)) !== null) {
-      out += escapeHtml(raw.slice(last, match.index));
-      const num = match[1];
-      out += `<button type="button" class="fn-ref" data-fn="fn-${escapeHtml(num)}" aria-label="각주 ${escapeHtml(num)} 보기">[${escapeHtml(num)}]</button>`;
-      last = match.index + match[0].length;
-    }
-    out += escapeHtml(raw.slice(last));
-    return out;
-  }
-
-  // Archive shelf marks and website counters are metadata, not review prose.
-  // Leave the source transcription in the catalogue unchanged.
-  function reviewText(entry) {
-    return entry.body
-      .replace(/^\[출처 F\d+[^\n]*\]\n/gm, '')
-      .replace(/^조회수\s*:\s*\d+\n/gm, '')
-      .replace(/^제\d+회 동대문학상 [^\n]+심사평\n심사위원회 \/ 등록일 [^\n]+\n+/, '')
-      .replace(/^시 부문 심사평: 선명하게 보고 표현하는 힘\n+/, '')
-      .replace(/^제41회 계명문학상 [^\n]+\n2021-12-03 [^\n]+\n+/, '');
-  }
-
-  function findEntry(id) {
-    return (state.data?.entries || []).find((e) => e.id === id) || null;
-  }
-
   function findChronology(id) {
     return (state.data?.chronology || []).find((c) => c.id === id) || null;
   }
@@ -135,9 +57,9 @@
     if (path === '/about' || path === '/about/publications' || path === '/about/awards') {
       return { name: 'about', param: path.split('/')[2] || null };
     }
-    if (path === '/contents' || path.startsWith('/contents?')) return { name: 'contents' };
-    if (path.startsWith('/contents/')) {
-      return { name: 'reading', param: decodeURIComponent(path.slice('/contents/'.length)) };
+    if (path === '/contents' || path.startsWith('/contents?') || path.startsWith('/contents/')) {
+      history.replaceState(null, '', '#/about');
+      return { name: 'about', param: null };
     }
     if (path.startsWith('/chronology/')) {
       return { name: 'chronology', param: decodeURIComponent(path.slice('/chronology/'.length)) };
@@ -150,11 +72,7 @@
   }
 
   function updateHeaderActive(routeName) {
-    const activeTop = routeName === 'reading'
-      ? 'contents'
-      : routeName === 'chronology'
-        ? 'about'
-        : routeName;
+    const activeTop = routeName === 'chronology' ? 'about' : routeName;
     document.body.dataset.route = activeTop;
     const links = document.querySelectorAll('.site-nav .nav-item');
     links.forEach((link) => {
@@ -204,11 +122,7 @@
     const base = state.data?.site?.title || '김원호 — KIM WONHO';
     if (route.name === 'cover') document.title = base;
     else if (route.name === 'about') document.title = `소개·연보 — ${base}`;
-    else if (route.name === 'contents') document.title = `심사평 — ${base}`;
-    else if (route.name === 'reading') {
-      const entry = findEntry(route.param);
-      document.title = entry ? `「${entry.title}」 — ${base}` : `심사평 — ${base}`;
-    } else if (route.name === 'chronology') {
+    else if (route.name === 'chronology') {
       const item = findChronology(route.param);
       document.title = item ? `${item.title} — ${base}` : `서지 상세 — ${base}`;
     }
@@ -296,9 +210,9 @@
 
     const actors = [
       { cls: 'actor actor-about person', href: '#/about', tip: '소개·연보', aria: '소개·연보로 이동' },
-      { cls: 'actor actor-r1 rabbit', href: '#/contents', tip: '심사평', aria: '심사평으로 이동' },
+      { cls: 'actor actor-r1 rabbit', href: '#/about', tip: '소개·연보', aria: '소개·연보로 이동' },
       { cls: 'actor actor-r2 rabbit', href: '#/about', tip: '소개·연보', aria: '연보로 이동' },
-      { cls: 'actor actor-r3 rabbit', href: '#/contents', tip: '심사평', aria: '심사평 목록으로 이동' },
+      { cls: 'actor actor-r3 rabbit', href: '#/about/publications', tip: '발표', aria: '발표 연보로 이동' },
       { cls: 'actor actor-r4 rabbit', href: '#/about/publications', tip: '발표', aria: '발표 연보로 이동' },
       { cls: 'actor actor-r5 rabbit', href: '#/about/awards', tip: '수상', aria: '수상 및 심사위원 특별 언급으로 이동' }
     ];
@@ -343,38 +257,6 @@
     mountCoverMotion(shell);
   }
 
-  function versionLabel(entry) {
-    return entry.versionLabel || { excerpt: '발췌', reprint: '재수록', general: '총평' }[entry.extent] || '';
-  }
-
-  function recordMeta(entry, parts) {
-    return escapeHtml([...parts, versionLabel(entry)].filter(Boolean).join(' · '));
-  }
-
-  function previewText(entry, maxLength) {
-    const clean = stripFootnoteTokens(reviewText(entry))
-      .replace(/^심사위원[:：][^\n]+\s*/, '')
-      .replace(/\s+/g, ' ').trim();
-    return clean.length > maxLength ? clean.slice(0, maxLength) + '…' : clean;
-  }
-
-  // A table of contents proves where to look, but supplies no transcribed text.
-  function referenceInfo(item) {
-    const ref = item?.reference;
-    if (!ref) return '';
-    return `
-      <section class="reference-info" aria-label="관련 글 서지">
-        <h3 class="subsection-heading">${escapeHtml(ref.title)} · 서지</h3>
-        <p class="muted-note">${escapeHtml(ref.byline)}<br>${escapeHtml(ref.location)}</p>
-        <p class="muted-note">목차에서 수록 위치를 확인했습니다. 본문은 수록하지 않았습니다.</p>
-        <div class="reference-links">
-          <a class="inline-link" href="${escapeHtml(ref.sourceUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(ref.sourceLabel)}&nbsp;↗</a>
-          <a class="inline-link" href="${escapeHtml(ref.evidenceUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(ref.evidenceLabel)}&nbsp;↗</a>
-        </div>
-      </section>
-    `;
-  }
-
   function chronologyRow(item, previous) {
     // Group consecutive years only. Preserve the catalogue order, missing dates
     // and distinct competition / publication dates in the source metadata.
@@ -389,12 +271,6 @@
     const dual = years.length > 1;
     const margin = dual ? years[0] : year || '—';
     const detail = '#/chronology/' + encodeURIComponent(item.id);
-    const records = (item.recordIds || []).map(findEntry).filter(Boolean);
-    const links = records.map((record) => {
-      const sameKind = records.filter((r) => r.kind === record.kind).length > 1;
-      const label = record.shortLabel || (sameKind ? record.title : KIND_LABEL[record.kind]);
-      return `<a href="#/contents/${encodeURIComponent(record.id)}" aria-label="${escapeHtml(label)} · ${escapeHtml(record.title)}">${escapeHtml(label)}</a>`;
-    }).join('');
 
     return `
       <li class="chronology-row${repeat ? ' same-year' : ''}" data-chronology-id="${escapeHtml(item.id)}">
@@ -406,7 +282,6 @@
             ${item.distinction ? `<span class="chronology-badge">${escapeHtml(item.distinction)}</span>` : ''}
             ${item.worksSummary ? `<span class="chronology-works">${escapeHtml(item.worksSummary)}</span>` : ''}
           </a>
-          ${links || item.reference ? `<div class="chronology-sublinks">${links}${item.reference ? `<a href="${detail}" aria-label="${escapeHtml(item.title)} 심사평 서지">심사평 서지</a>` : ''}</div>` : ''}
         </div>
         ${sourceLink(item)}
       </li>
@@ -420,7 +295,7 @@
   }
 
   function renderAbout(section) {
-    const { profile, chronology, entries, site } = state.data;
+    const { profile, chronology, site } = state.data;
 
     const chronologyHtml = CHRONOLOGY_GROUPS.filter((g) => g !== '기타').map((group) => {
       const items = chronology.filter((item) => item.group === group);
@@ -447,18 +322,6 @@
       </li>
     `).join('');
 
-    const reviewsHtml = entries.filter((e) => e.kind === 'review').map((rev) => {
-      const excerpt = previewText(rev, 130);
-      return `
-        <div class="center-item">
-          <div class="center-item-meta">${recordMeta(rev, [rev.venue, rev.year])}</div>
-          <a class="center-item-title" href="#/contents/${encodeURIComponent(rev.id)}">${escapeHtml(rev.title)}</a>
-          ${rev.authorOrSpeaker ? `<div class="center-item-meta">${escapeHtml(rev.authorOrSpeaker)}</div>` : ''}
-          <blockquote class="center-quote">${escapeHtml(excerpt)}</blockquote>
-        </div>
-      `;
-    }).join('');
-
     const linksHtml = profile.links.map((link) => (
       `<li><a href="${escapeHtml(link.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(link.label)} <span aria-hidden="true">↗</span></a></li>`
     )).join('');
@@ -470,11 +333,9 @@
           ${chronologyHtml}
         </section>
 
-        <section class="band-col band-center" aria-label="입주·증명·지원 및 관련 기록">
+        <section class="band-col band-center" aria-label="입주·증명·지원">
           <h2 class="section-heading">입주 · 증명 · 지원</h2>
           <ul class="chronology-list">${residencyHtml}</ul>
-          <h3 class="subsection-heading">심사평 발췌</h3>
-          ${reviewsHtml}
         </section>
 
         <aside class="band-col band-right" aria-label="작가 소개">
@@ -497,184 +358,12 @@
     }
   }
 
-  function renderContents() {
-    const { entries } = state.data;
-    const renderEntry = (entry) => {
-      const meta = recordMeta(entry, [entry.venue, entry.year]);
-      return `
-        <li class="contents-entry">
-          <a class="contents-entry-link" href="#/contents/${encodeURIComponent(entry.id)}">
-            <span class="contents-entry-title">${escapeHtml(entry.title)}</span>
-            <span class="contents-entry-meta">${meta}</span>
-            ${entry.authorOrSpeaker ? `<span class="contents-entry-byline">${escapeHtml(entry.authorOrSpeaker)}</span>` : ''}
-          </a>
-        </li>
-      `;
-    };
-
-    const references = state.data.chronology.filter((item) => item.reference).map((item) => `
-      <p class="contents-ref"><a class="inline-link" href="#/chronology/${encodeURIComponent(item.id)}">${escapeHtml(item.title)} ${escapeHtml(item.reference.title)} · 서지&nbsp;→</a></p>
-    `).join('');
-
-    $app.innerHTML = `
-      <section class="contents-shell" aria-labelledby="review-title">
-        <div class="contents-header">
-          <h1 id="review-title" class="contents-title">심사평 <span>(${entries.length})</span></h1>
-          <span class="column-label">문학상 · 연도</span>
-          <span class="column-label">심사위원</span>
-        </div>
-        <ul class="contents-list">${entries.map(renderEntry).join('')}</ul>
-        ${references}
-      </section>
-    `;
-  }
-
-  function renderReadingView(entryId) {
-    const entry = findEntry(entryId);
-    if (!entry) {
-      $app.innerHTML = `
-        <div class="tri-grid">
-          <section class="band-col band-left">
-            <h2 class="section-heading">기록을 찾을 수 없습니다</h2>
-            <p class="muted-note">요청한 항목(${escapeHtml(entryId)})이 존재하지 않습니다.</p>
-            <a class="inline-link" href="#/contents">심사평으로 돌아가기 →</a>
-          </section>
-          <section class="band-col band-center"></section>
-          <section class="band-col band-right"></section>
-        </div>
-      `;
-      return;
-    }
-
-    const chron = entry.chronologyId ? findChronology(entry.chronologyId) : null;
-
-    const bodyClasses = [
-      'reader-body',
-      state.reader.font === 'sans' ? 'is-sans' : '',
-      'is-prose',
-      state.reader.direction === 'vertical' ? 'is-vertical' : '',
-      state.reader.linelock ? 'is-linelock' : ''
-    ].filter(Boolean).join(' ');
-
-    const footnotes = entry.footnotes || [];
-    // Editorial notes without a token belong to the entry as a whole.
-    // Keep their references outside the transcribed body.
-    const noteRefs = footnotes.filter((fn) => !entry.body.includes(`{{fn:${fn.number}}}`))
-      .map((fn) => renderBodyTokens(`{{fn:${fn.number}}}`)).join('');
-    const footnotesHtml = footnotes.map((fn) => `
-      <article class="footnote-item" tabindex="-1" id="fn-${escapeHtml(fn.number)}">
-        <div class="footnote-head">
-          <span class="footnote-meta">${escapeHtml(fn.marker || `[${fn.number}]`)} · ${escapeHtml(FOOTNOTE_KIND_LABEL[fn.kind] || fn.kind || '각주')}</span>
-          <button type="button" class="footnote-back" data-back-fn="fn-${escapeHtml(fn.number)}">본문 ↩</button>
-        </div>
-        ${fn.title ? `<div class="footnote-title">${escapeHtml(fn.title)}</div>` : ''}
-        <p class="footnote-text">${escapeHtml(fn.text)}</p>
-      </article>
-    `).join('');
-
-    const relatedEntries = (entry.relatedEntryIds || []).map(findEntry).filter(Boolean);
-    const relatedHtml = relatedEntries.map((rel) => {
-      const excerpt = previewText(rel, 140);
-      return `
-        <div class="related-card">
-          <div class="related-card-kind">${recordMeta(rel, [KIND_LABEL[rel.kind], rel.year])}</div>
-          <a class="related-card-title" href="#/contents/${encodeURIComponent(rel.id)}">${escapeHtml(rel.title)}</a>
-          ${rel.authorOrSpeaker ? `<div class="related-card-kind">${escapeHtml(rel.authorOrSpeaker)}</div>` : ''}
-          <p class="related-card-excerpt">${escapeHtml(excerpt)}</p>
-        </div>
-      `;
-    }).join('');
-
-    const chronSourcesHtml = (chron?.sources || []).map((src) => (
-      `<li><a class="inline-link" href="${escapeHtml(src.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(src.label || src.url)}&nbsp;↗</a></li>`
-    )).join('');
-
-    const citeFormat = entry.citation?.kciFormat || `${entry.authorOrSpeaker || '김원호'}, 「${entry.title}」, ${entry.venue}, ${entry.year}.`;
-    const tab = state.reader.mobileTab;
-    const subtitle = entry.subtitle?.replace(entry.venue + ' · ', '');
-    const showSubtitle = subtitle && subtitle !== entry.year;
-    const relatedWork = chron?.worksSummary;
-
-    $app.innerHTML = `
-      <div class="reader-mobile-tabs" role="tablist" aria-label="모바일 읽기 패널 전환">
-        <button type="button" role="tab" id="tab-body" aria-controls="panel-body" class="reader-mobile-tab" tabindex="${tab === 'body' ? 0 : -1}" aria-selected="${tab === 'body'}" data-action="mobile-tab" data-tab="body">본문</button>
-        <button type="button" role="tab" id="tab-notes" aria-controls="panel-notes" class="reader-mobile-tab" tabindex="${tab === 'notes' ? 0 : -1}" aria-selected="${tab === 'notes'}" data-action="mobile-tab" data-tab="notes">관련 자료</button>
-        <button type="button" role="tab" id="tab-meta" aria-controls="panel-meta" class="reader-mobile-tab" tabindex="${tab === 'meta' ? 0 : -1}" aria-selected="${tab === 'meta'}" data-action="mobile-tab" data-tab="meta">출처·인용</button>
-      </div>
-
-      <div class="reader-layout">
-        <article class="reader-col reader-col-left${tab !== 'body' ? ' is-mobile-hidden' : ''}" data-panel="body" id="panel-body" aria-label="기록 본문">
-          <div class="reader-toolbar">
-            <a class="reader-back-link" href="#/contents">← <span>심사평</span></a>
-            <div class="reader-switches" role="group" aria-label="본문 조판 설정">
-              <button type="button" class="switch-btn" data-action="toggle-font" aria-pressed="${state.reader.font === 'sans'}">고딕</button>
-              <button type="button" class="switch-btn" data-action="toggle-direction" aria-pressed="${state.reader.direction === 'vertical'}">세로쓰기</button>
-              <button type="button" class="switch-btn" data-action="toggle-linelock" aria-pressed="${state.reader.linelock}">행갈이 고정</button>
-            </div>
-          </div>
-
-          <div class="reader-work-header">
-            <div class="reader-work-kicker">${recordMeta(entry, [KIND_LABEL[entry.kind], entry.venue, entry.year])}</div>
-            <div class="reader-heading"><h1 class="reader-work-title">${escapeHtml(entry.title)}</h1>${noteRefs}</div>
-            ${showSubtitle ? `<p class="reader-work-subtitle">${escapeHtml(subtitle)}</p>` : ''}
-            ${entry.authorOrSpeaker ? `<p class="reader-work-subtitle">${escapeHtml(entry.authorOrSpeaker)}</p>` : ''}
-          </div>
-
-          <div class="${bodyClasses}" id="reader-body">${renderBodyTokens(reviewText(entry))}</div>
-          ${entry.sourceNote ? `
-            <footer class="source-context">
-              <p>${escapeHtml(entry.sourceNote)}</p>
-              ${entry.variant ? `
-                <blockquote>“${escapeHtml(entry.variant.quote)}”</blockquote>
-                <a class="inline-link" href="${escapeHtml(entry.variant.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(entry.variant.label)}&nbsp;↗</a>
-              ` : ''}
-              ${!entry.variant && entry.citation?.sourceUrl ? `<a class="inline-link" href="${escapeHtml(entry.citation.sourceUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(entry.citation.sourceLabel)}&nbsp;↗</a>` : ''}
-            </footer>
-          ` : ''}
-        </article>
-
-        <aside class="reader-col reader-col-center${tab !== 'notes' ? ' is-mobile-hidden' : ''}" data-panel="notes" id="panel-notes" aria-label="각주 및 연계 기록">
-          ${footnotes.length ? `<h2 class="section-heading">각주 · 서지 주기</h2>${footnotesHtml}` : ''}
-          ${relatedWork ? `
-            <h2 class="subsection-heading">관련 작품</h2>
-            <a class="inline-link work-link" href="#/chronology/${encodeURIComponent(chron.id)}">${escapeHtml(relatedWork)}&nbsp;→</a>
-          ` : ''}
-          ${relatedEntries.length > 0 ? `<h2 class="subsection-heading">연계 기록</h2>${relatedHtml}` : ''}
-          ${referenceInfo(chron)}
-        </aside>
-
-        <aside class="reader-col reader-col-right${tab !== 'meta' ? ' is-mobile-hidden' : ''}" data-panel="meta" id="panel-meta" aria-label="출처 및 학술 인용">
-          <h2 class="section-heading">수록 지면 · 출처</h2>
-          ${chron ? `
-            <p class="profile-name"><a href="#/chronology/${encodeURIComponent(chron.id)}">${escapeHtml(chron.title)}</a></p>
-            <p class="profile-roles">${escapeHtml([chron.group === '수상' && chron.distinction ? '' : chron.group, chron.title.includes(chron.year) ? '' : chron.year, chron.distinction].filter(Boolean).join(' · '))}</p>
-          ` : ''}
-          ${chronSourcesHtml ? `<h3 class="subsection-heading">확인 자료</h3><ul class="profile-contact-list">${chronSourcesHtml}</ul>` : ''}
-          <div class="colophon-box">
-            <h3 class="subsection-heading">학술 인용 규격</h3>
-            <p class="colophon-citation" id="cite-text">${escapeHtml(citeFormat)}</p>
-            ${entry.citation?.sourceUrl ? `<p class="muted-note"><a class="inline-link" href="${escapeHtml(entry.citation.sourceUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(entry.citation.sourceLabel || '확인 출처')}&nbsp;↗</a></p>` : `<p class="muted-note">${escapeHtml(entry.citation?.sourceLabel || '')}</p>`}
-            <button type="button" class="cite-btn" data-action="copy-cite">각주 복사</button>
-            <p class="copy-feedback" id="cite-copy-feedback" aria-live="polite"></p>
-          </div>
-        </aside>
-      </div>
-    `;
-  }
-
   function renderChronologyDetail(chronId) {
     const item = findChronology(chronId);
     if (!item) {
       return renderAbout();
     }
 
-    const recordLinks = (item.recordIds || []).map((rid) => {
-      const r = findEntry(rid);
-      if (!r) return '';
-      return `<li><a class="inline-link" href="#/contents/${encodeURIComponent(rid)}">${recordMeta(r, [r.title])}&nbsp;→</a></li>`;
-    }).join('');
-
-    const hasRelated = Boolean(recordLinks || item.reference);
     const note = item.editorialNote && item.group !== '발표 예정'
       ? `<p class="profile-bio-line">${escapeHtml(item.editorialNote)}</p>` : '';
     const sourcesHtml = (item.sources || []).map((src) => (
@@ -691,17 +380,14 @@
           <h1 class="reader-work-title">${escapeHtml(item.group === '발표 예정' ? item.title.split('》')[0] + '》' : item.title)}</h1>
           ${item.distinction ? `<p class="reader-work-subtitle"><span class="chronology-badge">${escapeHtml(item.distinction)}</span></p>` : ''}
           ${item.worksSummary ? `<p class="profile-bio-line work-summary">${escapeHtml(item.worksSummary)}</p>` : ''}
-          ${hasRelated ? note : ''}
         </section>
 
-        <aside class="reader-col reader-col-center" aria-label="관련 정보">
-          ${recordLinks ? `
-            <h2 class="section-heading">심사평</h2>
-            <ul class="profile-contact-list">${recordLinks}</ul>
-          ` : ''}
-          ${!hasRelated && note ? `<h2 class="section-heading">관련 정보</h2>${note}` : ''}
-          ${referenceInfo(item)}
-        </aside>
+        ${note ? `
+          <aside class="reader-col reader-col-center" aria-label="관련 정보">
+            <h2 class="section-heading">관련 정보</h2>
+            ${note}
+          </aside>
+        ` : ''}
 
         ${sourcesHtml ? `
           <aside class="reader-col reader-col-right" aria-label="출처 및 외부 링크">
@@ -720,22 +406,11 @@
   function renderCurrentRoute() {
     cleanupCoverMotion();
     const route = parseHash();
-    const fromDetail = ['reading', 'chronology'].includes(state.route.name);
-    // Old bookmarks for withdrawn records lead to the current index.
-    if (state.data && route.name === 'reading' && !findEntry(route.param)) {
-      route.name = 'contents';
-      route.param = null;
-      history.replaceState(null, '', '#/contents');
-    }
+    const fromDetail = state.route.name === 'chronology';
     if (state.data && route.name === 'chronology' && !findChronology(route.param)) {
       route.name = 'about';
       route.param = null;
       history.replaceState(null, '', '#/about');
-    }
-    if (route.name === 'reading') {
-      state.reader.mobileTab = 'body';
-      state.reader.scroll = {};
-      state.lastReference = null;
     }
     state.route = route;
     updateHeaderActive(route.name);
@@ -761,8 +436,6 @@
 
     if (route.name === 'cover') renderCover();
     else if (route.name === 'about') renderAbout(route.param);
-    else if (route.name === 'contents') renderContents();
-    else if (route.name === 'reading') renderReadingView(route.param);
     else if (route.name === 'chronology') renderChronologyDetail(route.param);
 
     measureNavHeight();
@@ -779,62 +452,9 @@
     if (route.name !== 'about' || !route.param) window.scrollTo(0, 0);
   }
 
-  function syncReaderMobileTabDom(tab) {
-    const validTab = tab === 'notes' || tab === 'meta' ? tab : 'body';
-    state.reader.scroll[state.reader.mobileTab] = window.scrollY;
-    state.reader.mobileTab = validTab;
-    const tabs = $app.querySelectorAll('.reader-mobile-tab');
-    const panels = $app.querySelectorAll('.reader-col[data-panel]');
-    if (tabs.length === 0 || panels.length === 0) {
-      renderReadingView(state.route.param);
-      return;
-    }
-    tabs.forEach((btn) => {
-      const isSelected = (btn.getAttribute('data-tab') || 'body') === validTab;
-      btn.setAttribute('aria-selected', String(isSelected));
-      btn.tabIndex = isSelected ? 0 : -1;
-    });
-    panels.forEach((panel) => {
-      const isHidden = panel.getAttribute('data-panel') !== validTab;
-      panel.classList.toggle('is-mobile-hidden', isHidden);
-    });
-    window.scrollTo(0, state.reader.scroll[validTab] || 0);
-  }
-
-  function highlightFootnote(fnId) {
-    if (!fnId) return;
-    if (window.innerWidth <= 980 && state.reader.mobileTab !== 'notes') {
-      syncReaderMobileTabDom('notes');
-    }
-    const target = document.getElementById(fnId);
-    if (!target) return;
-
-    $app.querySelectorAll('.footnote-item.is-highlighted').forEach((el) => el.classList.remove('is-highlighted'));
-    $app.querySelectorAll('.fn-ref.is-active').forEach((el) => el.classList.remove('is-active'));
-
-    target.classList.add('is-highlighted');
-    $app.querySelectorAll(`.fn-ref[data-fn="${CSS.escape(fnId)}"]`).forEach((btn) => btn.classList.add('is-active'));
-
-    target.focus({ preventScroll: true });
-    target.scrollIntoView({ block: 'nearest' });
-  }
-
-  document.addEventListener('keydown', (event) => {
-    const tab = event.target.closest('.reader-mobile-tab');
-    if (!tab || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
-    const tabs = [...$app.querySelectorAll('.reader-mobile-tab')];
-    let index = tabs.indexOf(tab) + (event.key === 'ArrowLeft' ? -1 : 1);
-    if (event.key === 'Home') index = 0;
-    if (event.key === 'End') index = tabs.length - 1;
-    const next = tabs[(index + tabs.length) % tabs.length];
-    event.preventDefault();
-    next.focus();
-    next.click();
-  });
-
-  document.addEventListener('click', async (event) => {
+  document.addEventListener('click', (event) => {
     const link = event.target.closest('a[href^="#/"]');
-    if (link && $app.contains(link) && ['about', 'contents'].includes(state.route.name)) {
+    if (link && $app.contains(link) && state.route.name === 'about') {
       state.listPosition = {
         hash: location.hash,
         target: link.hash,
@@ -844,89 +464,6 @@
     } else if (link?.closest('.site-nav')) {
       state.listPosition = null;
       if (link.hash === location.hash) window.scrollTo(0, 0);
-    }
-
-    const fnBtn = event.target.closest('.fn-ref');
-    if (fnBtn) {
-      const fnId = fnBtn.getAttribute('data-fn');
-      state.lastReference = fnBtn;
-      if (fnId) highlightFootnote(fnId);
-      return;
-    }
-
-    const backBtn = event.target.closest('[data-back-fn]');
-    if (backBtn) {
-      const fnId = backBtn.getAttribute('data-back-fn');
-      if (window.innerWidth <= 980 && state.reader.mobileTab !== 'body') {
-        syncReaderMobileTabDom('body');
-      }
-      const trigger = state.lastReference?.dataset.fn === fnId
-        ? state.lastReference
-        : $app.querySelector(`.fn-ref[data-fn="${CSS.escape(fnId)}"]`);
-      if (trigger) {
-        trigger.focus({ preventScroll: true });
-        trigger.scrollIntoView({ block: 'center' });
-      }
-      return;
-    }
-
-    const actionEl = event.target.closest('[data-action]');
-    if (!actionEl) return;
-    const action = actionEl.getAttribute('data-action');
-
-    if (action === 'copy-cite') {
-      const entry = findEntry(state.route.param);
-      const cite = entry?.citation?.kciFormat || document.getElementById('cite-text')?.textContent || '';
-      const ok = await copyToClipboard(cite);
-      const $fb = document.getElementById('cite-copy-feedback');
-      if ($fb) $fb.textContent = ok ? '각주 복사됨 (KCI 규격)' : '클립보드 복사 권한이 필요합니다.';
-      return;
-    }
-
-    if (action === 'toggle-font') {
-      state.reader.font = state.reader.font === 'serif' ? 'sans' : 'serif';
-      const bodyEl = document.getElementById('reader-body');
-      if (bodyEl) {
-        bodyEl.classList.toggle('is-sans', state.reader.font === 'sans');
-        actionEl.setAttribute('aria-pressed', String(state.reader.font === 'sans'));
-        announce(state.reader.font === 'sans' ? '고딕체로 전환됨' : '명조체로 전환됨');
-      } else {
-        renderReadingView(state.route.param);
-      }
-      return;
-    }
-
-    if (action === 'toggle-direction') {
-      state.reader.direction = state.reader.direction === 'horizontal' ? 'vertical' : 'horizontal';
-      const bodyEl = document.getElementById('reader-body');
-      if (bodyEl) {
-        bodyEl.classList.toggle('is-vertical', state.reader.direction === 'vertical');
-        actionEl.setAttribute('aria-pressed', String(state.reader.direction === 'vertical'));
-        announce(state.reader.direction === 'vertical' ? '세로쓰기로 전환됨' : '가로쓰기로 전환됨');
-      } else {
-        renderReadingView(state.route.param);
-      }
-      return;
-    }
-
-    if (action === 'toggle-linelock') {
-      state.reader.linelock = !state.reader.linelock;
-      const bodyEl = document.getElementById('reader-body');
-      if (bodyEl) {
-        bodyEl.classList.toggle('is-linelock', state.reader.linelock);
-        actionEl.setAttribute('aria-pressed', String(state.reader.linelock));
-        announce(state.reader.linelock ? '행갈이 고정 켜짐' : '행갈이 고정 꺼짐');
-      } else {
-        renderReadingView(state.route.param);
-      }
-      return;
-    }
-
-    if (action === 'mobile-tab') {
-      const nextTab = actionEl.getAttribute('data-tab') || 'body';
-      if (nextTab !== state.reader.mobileTab) {
-        syncReaderMobileTabDom(nextTab);
-      }
     }
   });
 
@@ -950,7 +487,7 @@
     }
 
     try {
-      const res = await fetch('data/catalogue.json?v=20261229-1');
+      const res = await fetch('data/catalogue.json?v=20261229-2');
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       state.data = await res.json();
     } catch (err) {

@@ -212,7 +212,7 @@ async function launchChromeCdp() {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-test('full headless Chrome CDP verification across black animated cover, 3-item nav, about, reviews, reader, print, tablet, and mobile', async () => {
+test('full headless Chrome CDP verification across black animated cover, two navigation items, chronology, archived routes, print, tablet, and mobile', async () => {
   assert.ok(fs.existsSync(CHROME_PATH), 'Google Chrome binary must exist');
   const { server, baseUrl, failedRequests } = await startStaticServer();
   const cdp = await launchChromeCdp();
@@ -289,7 +289,7 @@ test('full headless Chrome CDP verification across black animated cover, 3-item 
     assert.deepEqual(report.badStyles, [], `${label}: non-zero radius/shadow found: ${JSON.stringify(report.badStyles)}`);
     assert.equal(report.hasLightbox, false, `${label}: removed lightbox DOM must not exist`);
 
-    const expectedLabels = ['표지', '소개·연보', '심사평'];
+    const expectedLabels = ['표지', '소개·연보'];
     assert.deepEqual(
       report.navItems.map((n) => n.text),
       expectedLabels,
@@ -312,10 +312,9 @@ test('full headless Chrome CDP verification across black animated cover, 3-item 
     }
 
     if (viewportWidth >= 1400) {
-      const [coverNav, aboutNav, contentsNav] = report.navItems;
+      const [coverNav, aboutNav] = report.navItems;
       assert.ok(coverNav.left >= -1 && coverNav.right <= 721, `${label}: 표지 straddles 50% seam`);
-      assert.ok(aboutNav.left >= 719 && aboutNav.right <= 1081, `${label}: 소개·연보 straddles 50%/75% seam`);
-      assert.ok(contentsNav.left >= 1079 && contentsNav.right <= 1441, `${label}: 심사평 straddles 75% seam`);
+      assert.ok(aboutNav.left >= 719 && aboutNav.right <= 1441, `${label}: 소개·연보 must stay on the right half`);
     }
   };
 
@@ -338,9 +337,8 @@ test('full headless Chrome CDP verification across black animated cover, 3-item 
     assert.ok(jsonLdStr.includes('김원호') && jsonLdStr.includes('Kim Wonho'));
     assert.equal(jsonLdStr.includes('현대시 연구'), false, 'JSON-LD must not contain 현대시 연구');
     const collectionPart = jsonLd['@graph'].find((g) => g['@type'] === 'CollectionPage');
-    assert.equal(collectionPart.hasPart.length, 9, 'JSON-LD hasPart must list nine reviews');
-    assert.ok(collectionPart.hasPart.every(r => r.genre === 'review'));
-    assert.doesNotMatch(jsonLdStr, /Naver Blog|blog\.naver\.com\/ssonss81|소감|인터뷰/);
+    assert.equal(Object.hasOwn(collectionPart, 'hasPart'), false);
+    assert.doesNotMatch(jsonLdStr, /Naver Blog|blog\.naver\.com\/ssonss81|소감|인터뷰|심사평|#\/contents/);
 
     // Cover checks: black meadow + running person & 5 hopping rabbits animation
     await assertRouteInvariants('desktop-cover', 1440);
@@ -455,7 +453,7 @@ test('full headless Chrome CDP verification across black animated cover, 3-item 
     assert.equal(aboutCheck.chronCount, 37, `Expected 37 chronology items on #/about, got ${aboutCheck.chronCount}`);
     assert.equal(aboutCheck.hasResumeLink, false);
     assert.equal(await cdp.evalExpr("document.querySelector('.profile .profile-bio-line').textContent"), '1997년 경상남도 창원에서 태어나 진주에서 자랐다. 동국대학교 국어국문학과 현대문학 전공 석사 과정에 재학 중이다.');
-    assert.doesNotMatch(aboutCheck.text, /편집 및 서지 주기|이력서 PDF|Naver Blog|소감|인터뷰/);
+    assert.doesNotMatch(aboutCheck.text, /편집 및 서지 주기|이력서 PDF|Naver Blog|소감|인터뷰|심사평|총평/);
     assert.equal(aboutCheck.hasDossierLink, false, 'About page must NOT link removed Dossier PDF');
     assert.equal(aboutCheck.hasBioCopyBtn, false, 'About page must NOT contain 100자/300자 bio copy buttons');
     assert.equal(aboutCheck.text.includes('현대시 연구'), false, 'About page must NOT mention 현대시 연구');
@@ -481,104 +479,19 @@ test('full headless Chrome CDP verification across black animated cover, 3-item 
     assert.equal(coverReenter.playing, true, 'Cover must re-mount is-playing after SPA navigation');
     assert.equal(coverReenter.playState, 'running', 'Cover animation must be running after SPA re-entry');
 
-    // 3. Reviews (#/contents)
-    await waitRouteReady('#/contents');
-    await assertRouteInvariants('desktop-contents', 1440);
-    const contentsCheck = await cdp.evalExpr(`
-      (() => {
-        const title = document.querySelector('.contents-title')?.textContent?.trim() || '';
-        return {
-          title,
-          total: document.querySelectorAll('.contents-entry').length,
-          bylines: document.querySelectorAll('.contents-entry-byline').length,
-          filters: document.querySelectorAll('.filter-btn').length,
-          text: document.body.innerText,
-        };
-      })()
-    `);
-    assert.equal(contentsCheck.title, '심사평 (9)');
-    assert.equal(contentsCheck.total, 9);
-    assert.equal(contentsCheck.bylines, 9);
-    assert.equal(contentsCheck.filters, 0);
-    assert.doesNotMatch(contentsCheck.text, /인터뷰|소감/);
-    assert.equal(contentsCheck.text.includes('현대시 연구'), false);
-    assert.equal(contentsCheck.text.includes('산문 · 희곡'), false);
-
-    await waitRouteReady('#/chronology/gyeongnam-2022');
-    assert.ok(await cdp.evalExpr("document.querySelector('.reference-info')?.innerText.includes('87쪽')"));
-    await waitRouteReady('#/contents/rec-jeonju-review');
-    assert.ok(await cdp.evalExpr("document.querySelector('.reader-work-kicker')?.innerText.includes('발췌')"));
-    assert.ok(await cdp.evalExpr("document.querySelector('.source-context a')?.href.endsWith('222615557100')"));
-    for (const withdrawn of ['rec-uihyeol-written', 'rec-garam-speech', 'rec-gagul-interview']) {
-      await waitRouteReady('#/contents/' + withdrawn);
-      assert.equal(await cdp.evalExpr('location.hash'), '#/contents');
-      assert.equal(await cdp.evalExpr("document.querySelectorAll('.contents-entry').length"), 9);
+    // Deleted list and reader bookmarks should resolve to the intact chronology.
+    for (const old of ['#/contents', '#/contents?type=review', '#/contents/rec-garam-review', '#/contents/rec-gagul-interview']) {
+      await waitRouteReady(old);
+      assert.equal(await cdp.evalExpr('location.hash'), '#/about');
+      assert.equal(await cdp.evalExpr("document.querySelectorAll('.chronology-row').length"), 37);
+      assert.equal(await cdp.evalExpr("document.querySelectorAll('a[href^=\"#/contents\"], .center-quote, .chronology-sublinks').length"), 0);
     }
-
-    // 4. A review with an editorial footnote
-    await waitRouteReady('#/contents/rec-pearl-review');
-    await assertRouteInvariants('desktop-reading-view', 1440);
-
-    const readerCheck = await cdp.evalExpr(`
-      (() => {
-        const backText = document.querySelector('.reader-back-link')?.textContent?.trim() || '';
-        const hasFig = document.body.innerText.includes('Fig.');
-        const hasBody = !!document.getElementById('reader-body');
-        return { backText, hasFig, hasBody };
-      })()
-    `);
-    assert.equal(readerCheck.backText, '← 심사평');
-    assert.equal(readerCheck.hasFig, false, 'Reading view must not contain Fig. plates');
-    assert.equal(readerCheck.hasBody, true);
-
-    // Reading switches: 명조/고딕, 가로/세로쓰기, 행갈이 고정
-    const switchResult = await cdp.evalExpr(`
-      (() => {
-        const body = document.getElementById('reader-body');
-        const fontBtn = document.querySelector('[data-action="toggle-font"]');
-        const dirBtn = document.querySelector('[data-action="toggle-direction"]');
-        const lockBtn = document.querySelector('[data-action="toggle-linelock"]');
-        const f0 = getComputedStyle(body).fontFamily;
-        fontBtn.click();
-        const f1 = getComputedStyle(body).fontFamily;
-        fontBtn.click();
-
-        dirBtn.click();
-        const m1 = getComputedStyle(body).writingMode;
-        dirBtn.click();
-        const m2 = getComputedStyle(body).writingMode;
-
-        lockBtn.click();
-        const ws1 = getComputedStyle(body).whiteSpace;
-        const overflow = document.documentElement.scrollWidth > window.innerWidth;
-        lockBtn.click();
-        return { f0, f1, m1, m2, ws1, overflow };
-      })()
-    `);
-    assert.notEqual(switchResult.f0, switchResult.f1);
-    assert.equal(switchResult.m1, 'vertical-rl');
-    assert.equal(switchResult.m2, 'horizontal-tb');
-    assert.equal(switchResult.ws1, 'pre');
-    assert.equal(switchResult.overflow, false);
-
-    // Footnote click highlight & CITE copy
-    const citeAndFn = await cdp.evalExpr(`
-      (async () => {
-        const fnBtn = document.querySelector('.fn-ref');
-        let fnHighlighted = false;
-        if (fnBtn) {
-          fnBtn.click();
-          const target = document.getElementById(fnBtn.getAttribute('data-fn'));
-          fnHighlighted = !!target?.classList.contains('is-highlighted');
-        }
-        window.__copiedTexts = [];
-        document.querySelector('[data-action="copy-cite"]')?.click();
-        await new Promise(r => setTimeout(r, 80));
-        return { fnHighlighted, copied: window.__copiedTexts };
-      })()
-    `);
-    assert.equal(citeAndFn.fnHighlighted, true);
-    assert.ok(citeAndFn.copied.length >= 1 && citeAndFn.copied[0].includes('펄벅 문학상 심사를 마치고'));
+    for (const id of ['gyeongnam-2022', 'pearl-buck-2024', 'dongdae-2025', 'uihyeol-2023']) {
+      await waitRouteReady('#/chronology/' + id);
+      await assertRouteInvariants('detail-' + id, 1440);
+      assert.doesNotMatch(await cdp.evalExpr('document.body.innerText'), /심사평|총평|선정 이유/);
+      assert.ok(await cdp.evalExpr("document.querySelector('.reader-col-right a')?.href"));
+    }
 
     // 5. @media print check
     await cdp.send('Emulation.setEmulatedMedia', { media: 'print' });
@@ -586,7 +499,7 @@ test('full headless Chrome CDP verification across black animated cover, 3-item 
     const printCheck = await cdp.evalExpr(`
       (() => {
         const header = document.querySelector('header');
-        const btn = document.querySelector('.switch-btn');
+        const btn = document.querySelector('.reader-toolbar');
         return {
           headerDisplay: header ? getComputedStyle(header).display : 'none',
           btnDisplay: btn ? getComputedStyle(btn).display : 'none',
@@ -612,7 +525,7 @@ test('full headless Chrome CDP verification across black animated cover, 3-item 
       deviceScaleFactor: 2,
       mobile: false,
     });
-    for (const hash of ['#/', '#/about', '#/contents', '#/contents/rec-pearl-review']) {
+    for (const hash of ['#/', '#/about', '#/contents', '#/chronology/pearl-buck-2024']) {
       await waitRouteReady(hash);
       await assertRouteInvariants(`tablet-${hash}`, 768);
     }
@@ -641,31 +554,10 @@ test('full headless Chrome CDP verification across black animated cover, 3-item 
       }
     }
 
-    await waitRouteReady('#/contents/rec-pearl-review');
-    await assertRouteInvariants('mobile-reading-view', 390);
-    const mobileTabs = await cdp.evalExpr(`
-      (() => {
-        const noteBtn = document.querySelector('[data-action="mobile-tab"][data-tab="notes"]');
-        const metaBtn = document.querySelector('[data-action="mobile-tab"][data-tab="meta"]');
-        const bodyBtn = document.querySelector('[data-action="mobile-tab"][data-tab="body"]');
-        noteBtn?.click();
-        const noteText = document.querySelector('.reader-col-center:not(.is-mobile-hidden)')?.innerText?.trim() || '';
-        metaBtn?.click();
-        const metaText = document.querySelector('.reader-col-right:not(.is-mobile-hidden)')?.innerText?.trim() || '';
-        bodyBtn?.click();
-        const bodyVisible = !document.querySelector('.reader-col-left')?.classList.contains('is-mobile-hidden');
-        return {
-          hasTabs: !!(noteBtn && metaBtn && bodyBtn),
-          noteLen: noteText.length,
-          metaHasCite: metaText.includes('학술 인용 규격'),
-          bodyVisible,
-        };
-      })()
-    `);
-    assert.ok(mobileTabs.hasTabs);
-    assert.ok(mobileTabs.noteLen > 10);
-    assert.equal(mobileTabs.metaHasCite, true);
-    assert.equal(mobileTabs.bodyVisible, true);
+    await waitRouteReady('#/chronology/garam-2024');
+    await assertRouteInvariants('mobile-award', 390);
+    assert.ok(await cdp.evalExpr("document.querySelector('.reader-work-title').innerText.includes('가람이병기청년시문학상')"));
+    assert.doesNotMatch(await cdp.evalExpr('document.body.innerText'), /심사평|총평/);
 
     assert.deepEqual(cdp.consoleErrors, [], `Console errors: ${JSON.stringify(cdp.consoleErrors)}`);
     assert.deepEqual(cdp.pageErrors, [], `Uncaught page errors: ${JSON.stringify(cdp.pageErrors)}`);
